@@ -16,13 +16,19 @@ def test_hosted_file_accepts_pdf():
     assert not file_errors(SimpleUploadedFile("doc.pdf", b"%PDF-1.4\n%%EOF"))
 
 
-def test_hosted_file_accepts_html():
-    html = b"<!DOCTYPE html><html><body>Hello</body></html>"
-    assert not file_errors(SimpleUploadedFile("page.html", html))
+def test_hosted_file_rejects_html():
+    """HTML is executable in the browser and would allow stored XSS."""
+    html = b"<!DOCTYPE html><html><body><script>alert(1)</script></body></html>"
+    assert file_errors(SimpleUploadedFile("page.html", html))
+
+
+def test_hosted_file_rejects_html_disguised_as_pdf():
+    html = b"<!DOCTYPE html><html><body><script>alert(1)</script></body></html>"
+    assert file_errors(SimpleUploadedFile("doc.pdf", html))
 
 
 def test_hosted_file_rejects_content_not_matching_extension():
-    assert file_errors(SimpleUploadedFile("page.html", b"%PDF-1.4\n%%EOF"))
+    assert file_errors(SimpleUploadedFile("image.png", b"%PDF-1.4\n%%EOF"))
 
 
 def test_hosted_file_rejects_svg():

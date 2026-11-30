@@ -9,8 +9,9 @@ from envergo.confs.models import SETTINGS_HELP, HostedFile, Setting, TopBar
 from envergo.utils.forms import AllowedFileTypesMixin
 from envergo.utils.validators import CSV_MIME_TYPES, ZIP_MIME_TYPES
 
+# Hosted files are served from our own domain, so any type a browser can
+# execute (HTML, SVG, XML…) would allow stored XSS. Never add one here.
 HOSTED_FILE_ALLOWED_TYPES = {
-    ".html": {"text/html"},
     ".pdf": {"application/pdf"},
     ".png": {"image/png"},
     ".jpg": {"image/jpeg"},
