@@ -83,6 +83,7 @@ from envergo.moulinette.forms import (
     MoulinetteFormHaieRU,
     TriageFormHaie,
 )
+from envergo.moulinette.prohibition_period import validate_prohibition_range
 from envergo.moulinette.regulations import (
     TO_ADD,
     TO_SUBTRACT,
@@ -1450,25 +1451,10 @@ class ConfigHaie(ConfigBase):
 
     def clean(self):
         super().clean()
-        if (
-            self.prohibition_range is not None
-            and self.prohibition_range.lower is not None
-            and self.prohibition_range.upper is not None
-        ):
-            if self.prohibition_range.lower.year != self.prohibition_range.upper.year:
-                raise ValidationError(
-                    {
-                        "prohibition_range": "Merci de renseigner deux dates de la même année."
-                    }
-                )
-            if self.prohibition_range.upper > self.prohibition_range.lower and (
-                self.prohibition_range.upper - self.prohibition_range.lower
-            ) < timedelta(days=7 * 21):
-                raise ValidationError(
-                    {
-                        "prohibition_range": "La période d’interdiction doit durer au moins 21 semaines consécutives."
-                    }
-                )
+        try:
+            validate_prohibition_range(self.prohibition_range)
+        except ValidationError as error:
+            raise ValidationError({"prohibition_range": error.messages})
 
     class Meta(ConfigBase.Meta):
         verbose_name = "Config haie"
