@@ -167,6 +167,26 @@ class TestConfigHaieProhibitionDates:
             "Merci de renseigner deux dates de la même année."
         ]
 
+    @pytest.mark.parametrize(
+        "start,end",
+        (
+            pytest.param(date(2027, 4, 2), date(2027, 4, 2), id="equal_dates"),
+            pytest.param(date(2027, 9, 1), date(2027, 3, 1), id="reversed_dates"),
+        ),
+    )
+    def test_end_must_follow_start(self, loire_atlantique_department, start, end):
+        """Equal or reversed dates describe no period at all."""
+        with pytest.raises(ValidationError) as exc_info:
+            config_haie = ConfigHaie(
+                department=loire_atlantique_department,
+                is_activated=True,
+                prohibition_range=DateRange(start, end),
+            )
+            config_haie.clean()
+        assert exc_info.value.messages == [
+            "La date de fin doit être postérieure à la date de début."
+        ]
+
     def test_range_must_be_at_least_21_weeks(self, loire_atlantique_department):
         with pytest.raises(ValidationError) as exc_info:
             start = date(2027, 3, 15)

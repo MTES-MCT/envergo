@@ -6,9 +6,9 @@ MINIMUM_PROHIBITION_LENGTH = timedelta(weeks=21)
 
 
 def validate_prohibition_range(prohibition_range):
-    """Reject a range spanning two years or shorter than 21 weeks.
+    """Reject a range that is reversed, spans two years or lasts under 21 weeks.
 
-    An empty range, or one missing a bound, is valid.
+    A missing range, or one missing a bound, is valid.
     """
     if prohibition_range is None:
         return
@@ -18,9 +18,13 @@ def validate_prohibition_range(prohibition_range):
     if start is None or end is None:
         return
 
+    if end <= start:
+        raise ValidationError(
+            "La date de fin doit être postérieure à la date de début."
+        )
     if start.year != end.year:
         raise ValidationError("Merci de renseigner deux dates de la même année.")
-    if end > start and end - start < MINIMUM_PROHIBITION_LENGTH:
+    if end - start < MINIMUM_PROHIBITION_LENGTH:
         raise ValidationError(
             "La période d’interdiction doit durer au moins 21 semaines consécutives."
         )
