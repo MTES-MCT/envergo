@@ -1608,20 +1608,10 @@ class ConfigHaie(ConfigBase):
         """The department prohibition period, or None when unset."""
         return ProhibitionPeriod.from_range(self.prohibition_range)
 
-    def is_date_in_prohibition_range(self, tested_date: date):
-        if self.prohibition_range is None:
-            return None
-        start = self.prohibition_range.lower
-        end = self.prohibition_range.upper
-        return (
-            (start.month, start.day)
-            <= (tested_date.month, tested_date.day)
-            < (end.month, end.day)
-        )
-
     def first_allowed_work_date(self, blocked_date):
         """First day work on hedges is allowed again, or None if already allowed."""
-        if not self.is_date_in_prohibition_range(blocked_date):
+        prohibition_period = self.prohibition_period
+        if prohibition_period is None or not prohibition_period.contains(blocked_date):
             return None
 
         prohibition_end = self.prohibition_range.upper

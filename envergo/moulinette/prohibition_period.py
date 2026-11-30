@@ -61,3 +61,10 @@ class ProhibitionPeriod:
         """French text with the last prohibited day, e.g. "du 18 mars au 31 août"."""
         last_day = self.end - timedelta(days=1)
         return f"du {date_format(self.start, 'j F')} au {date_format(last_day, 'j F')}"
+
+    def contains(self, tested_date: date) -> bool:
+        """Whether works on hedges are forbidden on `tested_date`, in any year."""
+        start = (self.start.month, self.start.day)
+        end = (self.end.month, self.end.day)
+        tested = (tested_date.month, tested_date.day)
+        return start <= tested < end
