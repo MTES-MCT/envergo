@@ -462,56 +462,65 @@ class Photovoltaique(SelfDeclarationMixin, CriterionEvaluator):
         return puissance, localisation
 
 
-class TypeStationnementChoices(EnrichedChoices):
-    public = {
-        "label": "Ouvert au public",
-        "help_text": """Dès lors que les emplacements sont accessibles à tous,
-            y compris s’ils sont payants, ou fermés la nuit, ou réservés aux clients d’un commerce
-            ou d’un établissement recevant du public""",
+class StationnementChoices(EnrichedChoices):
+    lt_50 = {
+        "label": "Aucun stationnement ou moins de 50 unités",
+        "display_label": "0 à 49 unités",
     }
-    mixed = {
-        "label": "Mixte (au moins un emplacement ouvert au public)",
-        "display_label": "Mixte public-privé (au moins un emplacement est ouvert au public)",
+    public = {
+        "label": "50 unités ou plus, dont au moins une ouverte au public",
+        "help_text": "Dès lors que les emplacements sont ouverts à tous, y compris s'ils sont payants ou fermés la "
+        "nuit, ou réservés aux clients d'un commerce ou d'un établissement recevant du public",
+        "display_label": "≥ 50 unités dont au moins une est ouverte au public",
     }
     private = {
-        "label": "Entièrement privé",
-        "help_text": """Emplacements attachés à des logements ou réservés aux employés
-            d’une entreprise ; en sous-sol ou en extérieur.""",
+        "label": "50 unités ou plus, entièrement privées",
+        "help_text": """Emplacements attachés à des logements ou réservés aux employés d'une entreprise""",
+        "display_label": "≥ 50 unités privées",
     }
 
 
-NB_EMPLACEMENTS_CHOICES = (
-    ("0_49", "0 à 49"),
-    ("gte_50", "50 ou plus"),
-)
+class EmplacementsDepotChoices(EnrichedChoices):
+    lt_50 = {
+        "label": "Aucune ou moins de 50",
+        "display_label": "0 à 49 unités",
+    }
+    gte_50 = {
+        "label": "50 ou plus",
+        "display_label": "≥ 50 unités",
+    }
 
 
 class AireDeStationnementForm(OptionalFormMixin, forms.Form):
     prefix = "evalenv_rubrique_41"
 
     activate = forms.BooleanField(
-        label="Aire de stationnement",
+        label="Aire de stationnement ou dépôt de véhicules",
         help_text="Rubrique 41 de l'évaluation environnementale",
         required=True,
         widget=forms.CheckboxInput,
     )
-    type_stationnement = DisplayChoiceField(
-        label="Type de stationnement",
-        help_text="""
-        """,
+    stationnement = DisplayChoiceField(
+        label="Stationnement, hors dépôt de véhicules",
+        help_text="""Stationnement, hors dépôt de véhicules :<br/>
+        Cumul du nombre d'unités autorisés depuis le 16 mai 2017""",
+        display_label="Aire de stationnement :",
         required=True,
         widget=forms.RadioSelect,
-        choices=TypeStationnementChoices,
+        choices=StationnementChoices,
+        get_display_value=extract_display_function(StationnementChoices),
     )
-    nb_emplacements = DisplayChoiceField(
-        label="Nombre total d'emplacements",
+    nb_depot = DisplayChoiceField(
+        label="Nombre d'unités en dépôt de véhicules",
         help_text="""
-            Somme des emplacements privés et publics.
-            Cumul autorisé après le 16 mai 2017
+            Garage collectif de résidence mobile de loisir, concession, flotte de véhicules.<br/>
+            Cumul autorisé depuis le 16 mai 2017
         """,
+        display_label="Nombre total d'unités du dépôt de véhicules :",
         required=True,
         widget=forms.RadioSelect,
-        choices=NB_EMPLACEMENTS_CHOICES,
+        choices=EmplacementsDepotChoices,
+        get_display_value=extract_display_function(EmplacementsDepotChoices),
     )
 
 
@@ -520,20 +529,20 @@ class AireDeStationnement(SelfDeclarationMixin, CriterionEvaluator):
     slug = "aire_de_stationnement"
     form_class = AireDeStationnementForm
     CODE_MATRIX = {
-        ("0_49", "private"): "non_soumis",
-        ("gte_50", "private"): "non_soumis",
-        ("0_49", "mixed"): "non_soumis",
-        ("gte_50", "mixed"): "cas_par_cas",
-        ("0_49", "public"): "non_soumis",
-        ("gte_50", "public"): "cas_par_cas",
+        ("lt_50", "lt_50"): "non_soumis",
+        ("public", "lt_50"): "cas_par_cas",
+        ("private", "lt_50"): "non_soumis",
+        ("lt_50", "gte_50"): "cas_par_cas",
+        ("public", "gte_50"): "cas_par_cas",
+        ("private", "gte_50"): "cas_par_cas",
     }
 
     def get_result_data(self):
         form = self.get_form()
         form.is_valid()
-        nb_emplacements = form.cleaned_data.get("nb_emplacements")
-        type_stationnement = form.cleaned_data.get("type_stationnement")
-        return nb_emplacements, type_stationnement
+        stationnement = form.cleaned_data.get("stationnement")
+        nb_depot = form.cleaned_data.get("nb_depot")
+        return stationnement, nb_depot
 
 
 NB_EMPLACEMENTS_CAMPING_CHOICES = (
