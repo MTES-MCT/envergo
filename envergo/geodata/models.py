@@ -31,6 +31,7 @@ MAP_TYPES = Choices(
     ("density_reference", "Surface de référence du calcul de densité bocagère"),
     ("zonage", "Identifiant zonage"),
     ("zone_sensible_ep", "Zone sensible EP"),
+    ("config_area", "Zone de paramétrage"),
 )
 
 # Sometimes, there are map with different certainty values.
