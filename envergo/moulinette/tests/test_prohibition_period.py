@@ -72,3 +72,37 @@ def test_range_with_bounds_gives_a_period():
 def test_contains_compares_day_and_month_only(period, tested_date, expected_result):
     """The period recurs every year, and its end day is already allowed."""
     assert period.contains(tested_date) == expected_result
+
+
+@pytest.mark.parametrize(
+    "period,blocked_date,expected_result",
+    (
+        pytest.param(
+            ProhibitionPeriod(date(2027, 3, 18), date(2027, 9, 1)),
+            date(2026, 7, 1),
+            date(2026, 9, 1),
+            id="prohibited_date_yields_first_allowed_day_of_its_own_year",
+        ),
+        pytest.param(
+            ProhibitionPeriod(date(2027, 3, 18), date(2027, 9, 1)),
+            date(2026, 10, 1),
+            None,
+            id="allowed_date_yields_none",
+        ),
+        pytest.param(
+            ProhibitionPeriod(date(2028, 2, 1), date(2028, 2, 29)),
+            date(2027, 2, 10),
+            date(2027, 3, 1),
+            id="end_on_29_february_resumes_on_1_march_in_a_non_leap_year",
+        ),
+        pytest.param(
+            ProhibitionPeriod(date(2028, 2, 1), date(2028, 2, 29)),
+            date(2028, 2, 10),
+            date(2028, 2, 29),
+            id="end_on_29_february_stands_in_a_leap_year",
+        ),
+    ),
+)
+def test_first_allowed_work_date(period, blocked_date, expected_result):
+    """Works resume at the period end, in the year of the blocked date."""
+    assert period.first_allowed_work_date(blocked_date) == expected_result

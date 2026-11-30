@@ -68,3 +68,17 @@ class ProhibitionPeriod:
         end = (self.end.month, self.end.day)
         tested = (tested_date.month, tested_date.day)
         return start <= tested < end
+
+    def first_allowed_work_date(self, blocked_date):
+        """First day works are allowed again, or None if already allowed."""
+        if not self.contains(blocked_date):
+            return None
+
+        try:
+            first_allowed = self.end.replace(year=blocked_date.year)
+        except ValueError:
+            # 29 February is the only day some years lack. Work then resumes on
+            # 1 March, the first day that exists past the boundary.
+            first_allowed = date(blocked_date.year, 3, 1)
+
+        return first_allowed

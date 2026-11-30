@@ -1608,22 +1608,6 @@ class ConfigHaie(ConfigBase):
         """The department prohibition period, or None when unset."""
         return ProhibitionPeriod.from_range(self.prohibition_range)
 
-    def first_allowed_work_date(self, blocked_date):
-        """First day work on hedges is allowed again, or None if already allowed."""
-        prohibition_period = self.prohibition_period
-        if prohibition_period is None or not prohibition_period.contains(blocked_date):
-            return None
-
-        prohibition_end = self.prohibition_range.upper
-        try:
-            first_allowed = prohibition_end.replace(year=blocked_date.year)
-        except ValueError:
-            # 29 February is the only day some years lack. Work then resumes on
-            # 1 March, the first day that exists past the boundary.
-            first_allowed = date(blocked_date.year, 3, 1)
-
-        return first_allowed
-
 
 TEMPLATE_KEYS = [
     "autorisation_urba_pa",

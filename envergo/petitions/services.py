@@ -404,6 +404,11 @@ def declaration_receipt_message(petition_project, received_on, due_date):
     config = petition_project.config
     hedge_data = petition_project.hedge_data
 
+    prohibition_period = config.prohibition_period
+    first_allowed_work_date = None
+    if prohibition_period:
+        first_allowed_work_date = prohibition_period.first_allowed_work_date(due_date)
+
     base_url = get_base_url(settings.ENVERGO_HAIE_DOMAIN)
     consultation_path = reverse(
         "petition_project",
@@ -423,8 +428,8 @@ def declaration_receipt_message(petition_project, received_on, due_date):
             "hedges_to_remove": hedge_data.hedges_to_remove(),
             "hedges_to_plant": hedge_data.hedges_to_plant(),
             "hedge_types": petition_project.hedge_types,
-            "prohibition_period": config.prohibition_period,
-            "first_allowed_work_date": config.first_allowed_work_date(due_date),
+            "prohibition_period": prohibition_period,
+            "first_allowed_work_date": first_allowed_work_date,
             "config": config,
             "faq_url": settings.HAIE_FAQ_URLS["SERVICE_USERS"],
         },
