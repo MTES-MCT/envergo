@@ -34,7 +34,7 @@
         </li>
         <li>
           <strong>Période d’interdiction :</strong>
-          {{ object.prohibition_range_display|default:"non renseignée" }}
+          {{ object.prohibition_period.display|default:"non renseignée" }}
         </li>
       </ul>
       {% if object.single_procedure %}

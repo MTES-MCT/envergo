@@ -423,7 +423,7 @@ def declaration_receipt_message(petition_project, received_on, due_date):
             "hedges_to_remove": hedge_data.hedges_to_remove(),
             "hedges_to_plant": hedge_data.hedges_to_plant(),
             "hedge_types": petition_project.hedge_types,
-            "prohibition_range_display": config.prohibition_range_display,
+            "prohibition_period": config.prohibition_period,
             "first_allowed_work_date": config.first_allowed_work_date(due_date),
             "config": config,
             "faq_url": settings.HAIE_FAQ_URLS["SERVICE_USERS"],

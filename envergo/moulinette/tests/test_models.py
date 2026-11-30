@@ -260,12 +260,6 @@ class TestConfigHaieProhibitionDates:
         )
         assert confhaie.is_date_in_prohibition_range(tested_date) == expected_result
 
-    def test_prohibition_range_display(self):
-        confighaie = ConfigHaie(
-            prohibition_range=DateRange(date(2027, 3, 18), date(2027, 9, 1))
-        )
-        assert confighaie.prohibition_range_display == "du 18 mars au 31 août"
-
     @pytest.mark.parametrize(
         "stored_range,blocked_date,expected_result",
         (

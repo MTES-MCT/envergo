@@ -2,7 +2,7 @@ import logging
 import operator
 from abc import ABC, abstractmethod
 from collections import OrderedDict, defaultdict
-from datetime import date, timedelta
+from datetime import date
 from enum import Enum, IntEnum, nonmember
 from functools import reduce
 from itertools import groupby
@@ -83,7 +83,10 @@ from envergo.moulinette.forms import (
     MoulinetteFormHaieRU,
     TriageFormHaie,
 )
-from envergo.moulinette.prohibition_period import validate_prohibition_range
+from envergo.moulinette.prohibition_period import (
+    ProhibitionPeriod,
+    validate_prohibition_range,
+)
 from envergo.moulinette.regulations import (
     TO_ADD,
     TO_SUBTRACT,
@@ -1601,22 +1604,9 @@ class ConfigHaie(ConfigBase):
         return self.build_contact_info(self)
 
     @property
-    def prohibition_range_display(self) -> str:
-        """
-        prohibition range is stored with end date excluded: prohibition_range.upper
-        is the first day when work on hedges is allowed.
-
-        However prohibition range is *displayed* with end date included:
-        "prohibited from 15th march to 31st august"
-        means you can work on hedges on september 1st.
-        """
-        from django.template.defaultfilters import date as date_format
-
-        if self.prohibition_range is None:
-            return ""
-        start = self.prohibition_range.lower
-        end = self.prohibition_range.upper - timedelta(days=1)
-        return f"du {date_format(start, 'j F')} au {date_format(end, 'j F')}"
+    def prohibition_period(self):
+        """The department prohibition period, or None when unset."""
+        return ProhibitionPeriod.from_range(self.prohibition_range)
 
     def is_date_in_prohibition_range(self, tested_date: date):
         if self.prohibition_range is None:

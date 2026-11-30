@@ -1,6 +1,8 @@
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import date, timedelta
 
 from django.core.exceptions import ValidationError
+from django.template.defaultfilters import date as date_format
 
 MINIMUM_PROHIBITION_LENGTH = timedelta(weeks=21)
 
@@ -28,3 +30,34 @@ def validate_prohibition_range(prohibition_range):
         raise ValidationError(
             "La période d’interdiction doit durer au moins 21 semaines consécutives."
         )
+
+
+@dataclass(frozen=True)
+class ProhibitionPeriod:
+    """A yearly period when works on hedges are forbidden.
+
+    `end` is excluded. It is the first day works are allowed again. Only the
+    day and month of both dates matter.
+    """
+
+    start: date
+    end: date
+
+    @classmethod
+    def from_range(cls, prohibition_range):
+        """Build a period from a stored range, or None when it has no bounds."""
+        if prohibition_range is None:
+            return None
+
+        start = prohibition_range.lower
+        end = prohibition_range.upper
+        if start is None or end is None:
+            return None
+
+        return cls(start, end)
+
+    @property
+    def display(self) -> str:
+        """French text with the last prohibited day, e.g. "du 18 mars au 31 août"."""
+        last_day = self.end - timedelta(days=1)
+        return f"du {date_format(self.start, 'j F')} au {date_format(last_day, 'j F')}"
