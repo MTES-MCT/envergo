@@ -50,6 +50,31 @@
         background: #fff;
       }
 
+      section,
+      footer {
+        margin-top: 1.5rem;
+      }
+
+      h1,
+      h2 {
+        font-weight: bold;
+        font-size: 1rem;
+        break-after: avoid-page;
+        page-break-after: avoid;
+        break-inside: avoid;
+      }
+
+      p {
+        widows: 3;
+        orphans: 3;
+        line-height: 1.5rem;
+        margin: var(--text-spacing);
+      }
+
+      address {
+        font-style: normal;
+      }
+
       .highlight-obligation {
         background-color: #FFE8C5;
         padding: 2px 4px;
@@ -91,12 +116,15 @@
         white-space: pre;
       }
 
-      address {
-        font-style: normal;
-      }
 
       .rr-mention {
         font-style: italic;
+      }
+
+      .fr-background-alt--grey {
+        background-color: #f5f5f5;
+        padding: 1rem;
+        margin-top: 1.5rem;
       }
 
       #avis-informatif>ul>li p {
@@ -104,64 +132,12 @@
       }
 
       #avis-informatif ul ul {
-        --ul-type: disc;
-        --ul-start: 1rem;
+        list-style: disc;
       }
 
-      .fr-py-6w {
-        padding-top: 1.5rem !important;
-        padding-bottom: 1.5rem !important;
-      }
-
-      .fr-mb-6w {
-        margin-bottom: 1rem !important;
-      }
-
-      .fr-mt-6w {
-        margin-top: 1.5rem !important;
-      }
-
-      .fr-mb-5w {
-        margin-bottom: 0.75rem !important;
-      }
-
-      .fr-mt-4w {
-        margin-top: 1rem !important;
-      }
-
-      .fr-p-4w {
-        padding: 1rem !important;
-      }
-
-      .fr-mb-0 {
-        margin-bottom: 0 !important;
-      }
-
-      .fr-mb-1w {
-        margin-bottom: 0.5rem !important;
-      }
-
-      p {
-        widows: 3;
-        orphans: 3;
-        line-height: 1.5rem;
-        margin: var(--text-spacing);
-      }
-
-      h2 {
-        break-after: avoid-page;
-        page-break-after: avoid;
+      #avis-informatif li {
         break-inside: avoid;
-      }
-
-      .fr-container {
-        max-width: 100% !important;
-        padding-left: 0 !important;
-        padding-right: 0 !important;
-      }
-
-      .fr-background-alt--grey {
-        background-color: #f5f5f5 !important;
+        page-break-inside: avoid;
       }
 
       .pdf-keep-together {
@@ -170,19 +146,11 @@
         break-after: auto;
       }
 
-      #avis-informatif li {
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
-
       .fr-text--xs {
-        font-size: 0.75rem !important;
-        line-height: 1.25rem !important;
+        font-size: 0.75rem;
+        line-height: 1.25rem;
       }
 
-      .fr-mt-2w {
-        margin-top: 1rem !important;
-      }
 
       [href] {
         text-decoration: none;
@@ -190,13 +158,7 @@
         border-bottom: 1pt solid;
       }
 
-      a[href]::after {
-        content: none;
-      }
-
       a.fr-link {
-        --text-spacing: 0;
-        --title-spacing: 0;
         display: inline;
         font-size: 1rem;
         line-height: 1.5rem;
@@ -216,26 +178,24 @@
         color: #fff;
       }
 
-      h1,
-      h2 {
-        font-weight: bold;
-        font-size: 1rem;
+      .icon {
+        vertical-align: middle;
       }
 
       .fr-text--bold {
         font-weight: bold;
       }
 
-      .icon {
-        vertical-align: middle;
+      .fr-mb-0 {
+        margin-bottom: 0;
       }
     </style>
   </head>
   <body>
-    <main class="fr-container fr-py-6w">
+    <main>
 
       <!-- Logo -->
-      <div class="fr-mb-6w" style="max-width:260px">
+      <div style="max-width:260px">
         <img src="{% static 'images/envergo_logo.svg' %}"
              alt="Envergo – Ministère de la Transition Écologique"
              width="260"
@@ -243,12 +203,12 @@
       </div>
 
       <!-- Objet / Référence -->
-      <h1 class="fr-mb-0 fr-text--bold">Objet : avis réglementaire Envergo</h1>
+      <h1 class="fr-mb-0">Objet : avis réglementaire Envergo</h1>
       <p>Référence : {{ evaluation.reference }}</p>
       <p>Le {{ published_version.created_at|date:"j F Y" }}</p>
 
       <!-- Projet concerné -->
-      <h2 class="fr-text--bold fr-mb-1w">Projet concerné :</h2>
+      <h2>Projet concerné :</h2>
       <dl class="fr-mb-0 fr-raw-list">
         <dt class="fr-text--bold">Adresse :</dt>
         <dd>
@@ -264,7 +224,7 @@
 
       <!-- Card : autorisation de transmission -->
       {% if show_transmission_card %}
-        <div class="fr-background-alt--grey pdf-keep-together fr-p-4w fr-mt-6w">
+        <div class="fr-background-alt--grey pdf-keep-together">
           <p>
             <img src="{% static "@gouvfr/dsfr/dist/icons/system/alert-fill.svg" %}"
                  alt="Attention"
@@ -274,7 +234,7 @@
             Cela nous permettra de l'accompagner dans ses démarches.
           </p>
 
-          <p class="fr-text--bold fr-mb-1w">Coordonnées que nous avons identifiées :</p>
+          <p class="fr-text--bold">Coordonnées que nous avons identifiées :</p>
           <dl class="fr-raw-list">
             <dt class="fr-text--bold">Email :</dt>
             <dd>
@@ -299,7 +259,7 @@
               <img src="{% static "@gouvfr/dsfr/dist/icons/system/checkbox-line.svg" %}"
                    alt=""
                    class="icon">
-              <a class="fr-link fr-icon-arrow-right-line fr-link--icon-right"
+              <a class="fr-link"
                  href="https://tally.so/r/{{ transfer_eval_email_form_id }}?{{ transfer_form_params|safe }}&source=pdf-ar&reponse_transmission={{ "Oui, j'autorise la transmission de l'avis au pétitionnaire"|urlencode:""|iriencode }}">
                 Oui, j'autorise la transmission au pétitionnaire
               </a>
@@ -308,7 +268,7 @@
               <img src="{% static "@gouvfr/dsfr/dist/icons/design/pencil-line.svg" %}"
                    alt=""
                    class="icon">
-              <a class="fr-link fr-icon-arrow-right-line fr-link--icon-right"
+              <a class="fr-link"
                  href="https://tally.so/r/{{ transfer_eval_email_form_id }}?{{ transfer_form_params|safe }}&source=pdf-ar&reponse_transmission={{ "J'autorise la transmission mais ce ne sont pas les bonnes coordonnées"|urlencode:""|iriencode }}">
                 J'autorise la transmission mais ce ne sont pas les bonnes coordonnées
               </a>
@@ -317,7 +277,7 @@
               <img src="{% static "@gouvfr/dsfr/dist/icons/system/close-circle-line.svg" %}"
                    alt=""
                    class="icon">
-              <a class="fr-link fr-icon-arrow-right-line fr-link--icon-right"
+              <a class="fr-link"
                  href="https://tally.so/r/{{ transfer_eval_email_form_id }}?{{ transfer_form_params|safe }}&source=pdf-ar&reponse_transmission={{ "Non, je ne souhaite pas que le pétitionnaire soit contacté par Envergo"|urlencode:""|iriencode }}">
                 Non, je ne souhaite pas que le pétitionnaire soit contacté par Envergo
               </a>
@@ -327,8 +287,8 @@
       {% endif %}
 
       <!-- Section : Avis à titre informatif -->
-      <section id="avis-informatif" class="fr-mt-6w">
-        <h2 class="fr-text--md fr-mb-1w">Avis à titre informatif</h2>
+      <section id="avis-informatif">
+        <h2>Avis à titre informatif</h2>
 
         {% if result == "non_soumis" %}
 
@@ -405,15 +365,15 @@
 
           <p>Au vu des informations qui nous ont été transmises, il apparaît que :</p>
 
-          <ul class="fr-mb-0 fr-raw-list">
+          <ul class="fr-raw-list">
 
             {% if moulinette.eval_env.result == "systematique" %}
-              <li class="fr-mb-5w">
+              <li>
                 <strong class="highlight-obligation">Le projet est soumis à évaluation environnementale</strong>.
                 <p>Le porteur de projet doit faire réaliser une étude d'impact.</p>
               </li>
             {% elif moulinette.eval_env.is_cas_par_cas %}
-              <li class="fr-mb-5w">
+              <li>
                 <strong class="highlight-obligation">Le projet est soumis à examen au cas par cas</strong>.
                 {% if moulinette.eval_env.result == "cas_par_cas_icpe" %}
                   <p>Le dossier ICPE fait office de demande d'examen au cas par cas.</p>
@@ -424,7 +384,7 @@
             {% endif %}
 
             {% if moulinette.loi_sur_leau.result == "soumis" or moulinette.loi_sur_leau.result == "soumis_ou_pac" %}
-              <li class="fr-mb-5w">
+              <li>
                 <strong class="highlight-obligation">Le projet est soumis à la Loi sur l'eau</strong>.
                 {% if moulinette.loi_sur_leau.get_evaluator.has_icpe %}
                   <p>L'instruction au titre de la Loi sur l'eau est intégrée à celle du dossier ICPE.</p>
@@ -433,7 +393,7 @@
                 {% endif %}
               </li>
             {% elif moulinette.loi_sur_leau.required_actions_soumis %}
-              <li class="fr-mb-5w">
+              <li>
                 <p>
                   Le projet est susceptible d'être soumis à la <strong>Loi sur l'eau</strong>.
                 </p>
@@ -449,14 +409,14 @@
             {% endif %}
 
             {% if moulinette.natura2000.result == "soumis" and not moulinette.natura2000.ein_out_of_n2000_site %}
-              <li class="fr-mb-5w">
+              <li>
                 <strong class="highlight-obligation">Le projet est soumis à Natura 2000</strong>.
                 <p>Le porteur de projet doit réaliser une évaluation des incidences Natura 2000.</p>
               </li>
             {% endif %}
 
             {% if moulinette.sage.required_actions_interdit %}
-              <li class="fr-mb-5w">
+              <li>
                 <p>
                   <strong>Le projet est susceptible d'être interdit</strong>
                   au titre du <strong>règlement de SAGE</strong>
@@ -477,7 +437,7 @@
         {% endif %}
 
         {% if is_icpe %}
-          <p class="fr-mt-4w">
+          <p>
             <img src="{% static "@gouvfr/dsfr/dist/icons/system/alert-fill.svg" %}"
                  alt="Attention"
                  class="icon">
@@ -485,16 +445,18 @@
           </p>
         {% endif %}
 
-        {% if rr_mention_html %}<div class="fr-mt-4w rr-mention">{{ rr_mention_html|safe }}</div>{% endif %}
+        {% if rr_mention_html %}<div class="rr-mention">{{ rr_mention_html|safe }}</div>{% endif %}
       </section>
 
       <!-- Section : Consulter l'avis -->
-      <section class="fr-mt-6w">
+      <section>
         <p>Pour plus de détails sur cet avis réglementaire et sur la procédure à suivre :</p>
 
-        <a class="fr-btn" href="{{ evaluation_link }}">Consulter l'avis en ligne</a>
+        <p>
+          <a class="fr-btn" href="{{ evaluation_link }}">Consulter l'avis en ligne</a>
+        </p>
 
-        <p class="fr-mt-2w">
+        <p>
           <a class="fr-link" href="{{ evaluation_link }}">{{ evaluation_link }}</a>
         </p>
 
@@ -521,8 +483,8 @@
         </address>
       </section>
 
-      <footer class="fr-mt-6w">
-        <small class="fr-text--xs">Envergo est un service du Ministère de la Transition Écologique. Il vise à aider les acteurs de l'aménagement en phase amont de leurs projets. Les avis sont rendus à titre indicatif, et ne valent pas position de l'administration. Ils ne couvrent pas l'exhaustivité des réglementations ni la spécificité de certains projets. Le porteur doit échanger directement avec les autorités administratives compétentes (collectivité en charge de l'urbanisme, DDT(M), DREAL…) pour obtenir une position officielle.</small>
+      <footer class="fr-text--xs">
+        Envergo est un service du Ministère de la Transition Écologique. Il vise à aider les acteurs de l'aménagement en phase amont de leurs projets. Les avis sont rendus à titre indicatif, et ne valent pas position de l'administration. Ils ne couvrent pas l'exhaustivité des réglementations ni la spécificité de certains projets. Le porteur doit échanger directement avec les autorités administratives compétentes (collectivité en charge de l'urbanisme, DDT(M), DREAL…) pour obtenir une position officielle.
       </footer>
 
     </main>
