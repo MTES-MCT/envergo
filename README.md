@@ -704,11 +704,14 @@ Le mode est obligatoire :
 
 - `pseudonymization` : remplace les coordonnées (emails, noms, téléphones,
   entreprises), supprime les secrets (mots de passe, sessions, clés OTP,
-  jetons) et conserve les données métier. Utilisé pour les review apps et le
-  dev local. Aucun compte ne peut se connecter avec son mot de passe d'origine.
+  jetons) et conserve les données métier. Nettoie aussi les métadonnées des
+  événements analytics (formulaires bruts, contacts et messages de retour,
+  coordonnées, adresses, paramètres personnels des URLs). Utilisé pour les
+  review apps et le dev local. Aucun compte ne peut se connecter avec son mot
+  de passe d'origine.
 - `anonymization` : `pseudonymization`, plus la suppression des données
   personnelles, sensibles ou géolocalisées inutiles aux statistiques (textes
-  libres, adresses, coordonnées dans les URLs, géométries des haies,
+  libres, adresses, coordonnées dans les URLs, géométries et identifiants des haies,
   références, fichiers). Utilisé pour la copie statistiques
   (`bin/sync_stats_db.sh`).
 
