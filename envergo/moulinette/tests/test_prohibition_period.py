@@ -71,7 +71,7 @@ def test_range_with_bounds_gives_a_period():
 )
 def test_contains_compares_day_and_month_only(period, tested_date, expected_result):
     """The period recurs every year, and its end day is already allowed."""
-    assert period.contains(tested_date) == expected_result
+    assert (tested_date in period) == expected_result
 
 
 @pytest.mark.parametrize(
@@ -106,3 +106,42 @@ def test_contains_compares_day_and_month_only(period, tested_date, expected_resu
 def test_first_allowed_work_date(period, blocked_date, expected_result):
     """Works resume at the period end, in the year of the blocked date."""
     assert period.first_allowed_work_date(blocked_date) == expected_result
+
+
+@pytest.mark.parametrize(
+    "periods",
+    (
+        pytest.param([], id="no_periods"),
+        pytest.param([None, None], id="only_missing_periods"),
+    ),
+)
+def test_covering_nothing_gives_no_period(periods):
+    """Without any period to cover, there is no period at all."""
+    assert ProhibitionPeriod.covering(periods) is None
+
+
+def test_covering_skips_missing_periods():
+    """A missing period beside a real one changes nothing."""
+    period = ProhibitionPeriod(date(2027, 3, 15), date(2027, 9, 1))
+
+    assert ProhibitionPeriod.covering([period, None]) == period
+
+
+def test_covering_disjoint_periods_fills_the_gap():
+    """Works are forbidden whenever any hedge is in its period."""
+    spring = ProhibitionPeriod(date(2027, 3, 1), date(2027, 5, 1))
+    summer = ProhibitionPeriod(date(2027, 7, 1), date(2027, 9, 1))
+
+    covering = ProhibitionPeriod.covering([summer, spring])
+
+    assert covering == ProhibitionPeriod(date(2027, 3, 1), date(2027, 9, 1))
+
+
+def test_covering_compares_day_and_month_only():
+    """Periods recur every year, so their stored year plays no part."""
+    early_but_recent = ProhibitionPeriod(date(2027, 3, 1), date(2027, 8, 1))
+    late_but_old = ProhibitionPeriod(date(2025, 4, 1), date(2025, 9, 1))
+
+    covering = ProhibitionPeriod.covering([early_but_recent, late_but_old])
+
+    assert covering == ProhibitionPeriod(date(2027, 3, 1), date(2025, 9, 1))

@@ -49,6 +49,11 @@ def validate_prohibition_range(prohibition_range):
         )
 
 
+def calendar_day(any_date):
+    """The (month, day) of a date, the part that recurs every year."""
+    return (any_date.month, any_date.day)
+
+
 @dataclass(frozen=True)
 class ProhibitionPeriod:
     """A yearly period when works on hedges are forbidden.
@@ -73,22 +78,40 @@ class ProhibitionPeriod:
 
         return cls(start, end)
 
+    @classmethod
+    def covering(cls, periods):
+        """The shortest period covering every given period, or None when there are none.
+
+        Missing periods (None) are skipped.
+        """
+        present_periods = [period for period in periods if period is not None]
+        if not present_periods:
+            return None
+
+        starts = [period.start for period in present_periods]
+        earliest_start = min(starts, key=calendar_day)
+
+        ends = [period.end for period in present_periods]
+        latest_end = max(ends, key=calendar_day)
+
+        return cls(earliest_start, latest_end)
+
     @property
     def display(self) -> str:
         """French text with the last prohibited day, e.g. "du 18 mars au 31 août"."""
         last_day = self.end - timedelta(days=1)
         return f"du {date_format(self.start, 'j F')} au {date_format(last_day, 'j F')}"
 
-    def contains(self, tested_date: date) -> bool:
+    def __contains__(self, tested_date: date) -> bool:
         """Whether works on hedges are forbidden on `tested_date`, in any year."""
-        start = (self.start.month, self.start.day)
-        end = (self.end.month, self.end.day)
-        tested = (tested_date.month, tested_date.day)
-        return start <= tested < end
+        start_day = calendar_day(self.start)
+        end_day = calendar_day(self.end)
+        tested_day = calendar_day(tested_date)
+        return start_day <= tested_day < end_day
 
     def first_allowed_work_date(self, blocked_date):
         """First day works are allowed again, or None if already allowed."""
-        if not self.contains(blocked_date):
+        if blocked_date not in self:
             return None
 
         try:
