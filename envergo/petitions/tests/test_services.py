@@ -22,6 +22,7 @@ from envergo.moulinette.regulations.conditionnalitepac import (
     Bcae8Ru,
 )
 from envergo.moulinette.tests.factories import (
+    ConfigHaieAreaFactory,
     CriterionFactory,
     DCConfigHaieFactory,
     DemarcheConfigFactory,
@@ -1394,6 +1395,16 @@ class TestDeclarationReceiptMessage:
         message = self.render(self.make_project())
 
         assert "sur les haies dans le département, du 18 mars au 31 août," in message
+
+    def test_receipt_names_the_prohibition_period_of_the_area_covering_the_hedges(self):
+        """An area overriding the period over the hedges to remove sets the receipt period."""
+        project = self.make_project()
+        area_range = DateRange(datetime.date(2026, 3, 1), datetime.date(2026, 10, 1))
+        ConfigHaieAreaFactory(config=project.config, prohibition_range=area_range)
+
+        message = self.render(project)
+
+        assert "du 1 mars au 30 septembre" in message
 
     def test_receipt_falls_back_on_the_prefectural_order_without_a_prohibition_period(
         self,
