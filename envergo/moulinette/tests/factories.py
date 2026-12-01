@@ -2,11 +2,13 @@ import factory
 from factory.django import DjangoModelFactory
 
 from envergo.demarchenumerique.tests.factories import DemarcheConfigFactory
+from envergo.geodata.models import MAP_TYPES
 from envergo.geodata.tests.factories import DepartmentFactory, MapFactory
 from envergo.moulinette.models import (
     ActionToTake,
     ConfigAmenagement,
     ConfigHaie,
+    ConfigHaieArea,
     Criterion,
     MoulinetteTemplate,
     Perimeter,
@@ -146,3 +148,12 @@ class RUConfigHaieFactory(DCConfigHaieFactory):
             }
         }
     }
+
+
+class ConfigHaieAreaFactory(DjangoModelFactory):
+    class Meta:
+        model = ConfigHaieArea
+
+    config = factory.SubFactory(DCConfigHaieFactory)
+    map = factory.SubFactory(MapFactory, map_type=MAP_TYPES.config_area)
+    prohibition_range = None

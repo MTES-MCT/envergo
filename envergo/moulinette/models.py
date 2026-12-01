@@ -57,7 +57,7 @@ from envergo.evaluations.models import (
     TagStyleEnum,
 )
 from envergo.geodata.constants import EPSG_WGS84
-from envergo.geodata.models import Department, Zone
+from envergo.geodata.models import MAP_TYPES, Department, Map, Zone
 from envergo.hedges.forms import (
     HedgeToPlantPropertiesRegimeUniqueForm,
     HedgeToRemovePropertiesRegimeUniqueForm,
@@ -85,6 +85,7 @@ from envergo.moulinette.forms import (
 )
 from envergo.moulinette.prohibition_period import (
     ProhibitionPeriod,
+    prohibition_range_bounds_constraint,
     validate_prohibition_range,
 )
 from envergo.moulinette.regulations import (
@@ -1513,20 +1514,8 @@ class ConfigHaie(ConfigBase):
                 violation_error_message="Le zonage RU ne peut être activé que si le régime unique est activé.",
                 condition=Q(has_ru_zonage=False) | Q(single_procedure=True),
             ),
-            CheckConstraint(
-                condition=Q(
-                    (
-                        Q(prohibition_range__startswith__isnull=False)
-                        & Q(prohibition_range__endswith__isnull=False)
-                    )
-                    | (
-                        Q(prohibition_range__startswith__isnull=True)
-                        & Q(prohibition_range__endswith__isnull=True)
-                    )
-                ),
-                name="confighaie_prohibition_range_both_or_no_value",
-                violation_error_message="Période d’interdiction : précisez à la fois une date "
-                "de début et une date de fin, ou aucune date.",
+            prohibition_range_bounds_constraint(
+                "confighaie_prohibition_range_both_or_no_value"
             ),
             CheckConstraint(
                 name="aa_l3503_authorization_coefficient_gte_1",
@@ -1607,6 +1596,57 @@ class ConfigHaie(ConfigBase):
     def prohibition_period(self):
         """The department prohibition period, or None when unset."""
         return ProhibitionPeriod.from_range(self.prohibition_range)
+
+
+class ConfigHaieArea(models.Model):
+    """Zones of one map where some config settings take their own value.
+
+    A blank setting means the config's department value applies.
+    """
+
+    config = models.ForeignKey(
+        ConfigHaie,
+        on_delete=models.CASCADE,
+        related_name="areas",
+        verbose_name="Config haie",
+    )
+    map = models.ForeignKey(
+        Map,
+        on_delete=models.PROTECT,
+        related_name="config_haie_areas",
+        limit_choices_to={"map_type": MAP_TYPES.config_area},
+        verbose_name="Carte",
+    )
+    prohibition_range = DateRangeField(
+        "Période d’interdiction de destruction de haies",
+        help_text="Laisser vide pour appliquer la période du département.",
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        verbose_name = "Zone de paramétrage haie"
+        verbose_name_plural = "Zones de paramétrage haie"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["config", "map"],
+                name="confighaiearea_unique_map_per_config",
+                violation_error_message="Cette carte est déjà utilisée par une autre zone de cette config.",
+            ),
+            prohibition_range_bounds_constraint(
+                "confighaiearea_prohibition_range_both_or_no_value"
+            ),
+        ]
+
+    def __str__(self):
+        return self.map.name
+
+    def clean(self):
+        super().clean()
+        try:
+            validate_prohibition_range(self.prohibition_range)
+        except ValidationError as error:
+            raise ValidationError({"prohibition_range": error.messages})
 
 
 TEMPLATE_KEYS = [

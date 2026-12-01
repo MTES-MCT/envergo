@@ -19,6 +19,7 @@ from envergo.moulinette.models import (
 )
 from envergo.moulinette.tests.factories import (
     ConfigAmenagementFactory,
+    ConfigHaieAreaFactory,
     CriterionFactory,
     DCConfigHaieFactory,
     PerimeterFactory,
@@ -210,6 +211,22 @@ class TestConfigHaieProhibitionDates:
             prohibition_range=DateRange(start, end),
         )
         config_haie.clean()
+
+
+def test_config_area_rejects_an_invalid_prohibition_range():
+    """An area follows the same period rules as its department config."""
+    area = ConfigHaieAreaFactory.build(
+        prohibition_range=DateRange(date(2027, 9, 1), date(2027, 3, 1))
+    )
+
+    with pytest.raises(ValidationError) as exc_info:
+        area.clean()
+
+    assert exc_info.value.message_dict == {
+        "prohibition_range": [
+            "La date de fin doit être postérieure à la date de début."
+        ]
+    }
 
 
 def test_regulation_with_map_factory_can_create_a_location_centric_map(

@@ -2,9 +2,26 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from django.core.exceptions import ValidationError
+from django.db.models import CheckConstraint, Q
 from django.template.defaultfilters import date as date_format
 
 MINIMUM_PROHIBITION_LENGTH = timedelta(weeks=21)
+
+
+def prohibition_range_bounds_constraint(name):
+    """Database rule requiring both bounds of `prohibition_range`, or neither."""
+    both_bounds = Q(prohibition_range__startswith__isnull=False) & Q(
+        prohibition_range__endswith__isnull=False
+    )
+    no_bounds = Q(prohibition_range__startswith__isnull=True) & Q(
+        prohibition_range__endswith__isnull=True
+    )
+    message = "Période d’interdiction : précisez à la fois une date de début et une date de fin, ou aucune date."
+    return CheckConstraint(
+        condition=Q(both_bounds | no_bounds),
+        name=name,
+        violation_error_message=message,
+    )
 
 
 def validate_prohibition_range(prohibition_range):
