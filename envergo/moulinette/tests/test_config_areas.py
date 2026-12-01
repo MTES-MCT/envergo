@@ -9,6 +9,7 @@ from envergo.geodata.constants import EPSG_WGS84
 from envergo.geodata.tests.factories import Department34Factory, ZoneFactory
 from envergo.hedges.tests.factories import HedgeFactory
 from envergo.moulinette.config_areas import HedgeSettings
+from envergo.moulinette.prohibition_period import ProhibitionPeriod
 from envergo.moulinette.tests.factories import (
     ConfigHaieAreaFactory,
     DCConfigHaieFactory,
@@ -115,6 +116,55 @@ class TestValueByHedge:
 
         assert values == {hedge.id: AREA_RANGE}
         assert caplog.text == ""
+
+
+class TestProhibitionPeriod:
+    """Tests for HedgeSettings.prohibition_period."""
+
+    def test_hedge_inside_an_area_gets_the_area_period(self):
+        """An area overrides the department period over its zones."""
+        config = make_config()
+        make_area(config, AROUND_DEFAULT_HEDGE, prohibition_range=AREA_RANGE)
+
+        period = HedgeSettings(config, [HedgeFactory()]).prohibition_period
+
+        assert period == ProhibitionPeriod.from_range(AREA_RANGE)
+
+    def test_hedge_outside_every_area_gets_the_department_period(self):
+        """Outside every area, the department period applies."""
+        config = make_config()
+        make_area(config, AROUND_DEFAULT_HEDGE, prohibition_range=AREA_RANGE)
+
+        period = HedgeSettings(config, [make_far_hedge()]).prohibition_period
+
+        assert period == ProhibitionPeriod.from_range(DEPARTMENT_RANGE)
+
+    def test_hedges_in_and_out_of_an_area_get_one_covering_period(self):
+        """Works are forbidden whenever any hedge of the project is in its period."""
+        config = make_config()
+        make_area(config, AROUND_DEFAULT_HEDGE, prohibition_range=AREA_RANGE)
+        hedges = [HedgeFactory(), make_far_hedge()]
+
+        period = HedgeSettings(config, hedges).prohibition_period
+
+        assert period == ProhibitionPeriod(DEPARTMENT_RANGE.lower, AREA_RANGE.upper)
+
+    def test_no_hedges_gets_the_department_period(self):
+        """A project without hedges to remove still gets a period."""
+        config = make_config()
+        make_area(config, AROUND_DEFAULT_HEDGE, prohibition_range=AREA_RANGE)
+
+        period = HedgeSettings(config, []).prohibition_period
+
+        assert period == ProhibitionPeriod.from_range(DEPARTMENT_RANGE)
+
+    def test_no_period_anywhere_gives_no_period(self):
+        """Without any configured period, there is none to apply."""
+        config = DCConfigHaieFactory(prohibition_range=None)
+
+        period = HedgeSettings(config, [HedgeFactory()]).prohibition_period
+
+        assert period is None
 
 
 class TestHedgeSettingsQueries:
