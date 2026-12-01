@@ -12,6 +12,8 @@ La décision sera prise sous la forme d’un arrêté d’autorisation fixant le
 
 Le silence gardé au-delà de cette date vaut décision de refus.
 
+Dans l’attente, vous n’êtes pas autorisé à débuter les travaux.
+
 Le guichet unique de la haie – {{ department }}
 {{ config.guh_structure }}
 {% if config.guh_service_name %}{{ config.guh_service_name }}
