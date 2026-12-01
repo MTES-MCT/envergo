@@ -155,5 +155,5 @@ class ConfigHaieAreaFactory(DjangoModelFactory):
         model = ConfigHaieArea
 
     config = factory.SubFactory(DCConfigHaieFactory)
-    map = factory.SubFactory(MapFactory, map_type=MAP_TYPES.config_area)
+    map = factory.SubFactory(MapFactory, map_type=MAP_TYPES.config_area, zones=[])
     prohibition_range = None
