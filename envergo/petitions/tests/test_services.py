@@ -1485,7 +1485,8 @@ class TestAttestationNonOpposition:
         """The title and the opening name the dossier, its applicant and its préfet."""
         html = self.render(self.make_project())
 
-        assert "Attestation n° 2105-9675 de non-opposition" in html
+        assert "Attestation de non-opposition" in html
+        assert "Dossier n° 2105-9675" in html
         assert "présenté par LAMARR Hedy" in html
         assert "Le Préfet du département Loire-Atlantique (44)" in html
 
