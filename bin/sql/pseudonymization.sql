@@ -40,13 +40,13 @@ UPDATE evaluations_regulatorynoticelog
 UPDATE petitions_petitionproject SET demarche_numerique_raw_dossier = '{}';
 
 -- Removes the personal query parameters of a moulinette url (location,
--- address, dossier reference, PACAGE number).
+-- address, dossier reference, PACAGE number, hedge identifier).
 CREATE FUNCTION pg_temp.strip_personal_params(url text) RETURNS text
 LANGUAGE sql IMMUTABLE AS $$
     SELECT regexp_replace(
         regexp_replace(
             url,
-            '(?<=[?&])(lat|lng|address|project_reference|numero_pacage)(?=[=&#]|$)(=[^&#]*)?&?',
+            '(?<=[?&;])(lat|lng|address|project_reference|numero_pacage|haies)(?=[=&#]|$)(=[^&#]*)?&?',
             '', 'g'),
         '[?&](?=#|$)', '')
 $$;
@@ -54,15 +54,15 @@ $$;
 -- This is the hardest part to keep up to date.
 -- Event metadata is free-form: raw form dumps (form error events), feedback
 -- contacts and messages, email addresses, locations (including the hedge
--- centroid) and PACAGE numbers are removed, and urls lose their personal
--- parameters. PACAGE keys are matched by pattern: some arrive mangled from
--- urls (e.g. ';numero_pacage').
+-- centroid), PACAGE numbers and hedge identifiers are removed, and urls lose
+-- their personal parameters. PACAGE keys are matched by pattern: some
+-- arrive mangled from urls (e.g. ';numero_pacage').
 UPDATE analytics_event
    SET metadata = COALESCE(
            (SELECT jsonb_object_agg(key, value)
               FROM jsonb_each(metadata)
              WHERE key NOT IN ('lat', 'lng', 'address', 'data', 'contact',
-                               'message', 'email',
+                               'message', 'email', 'haies',
                                'lnglat_centroide_haie_detruite')
                AND key !~* 'pacage'),
            '{}')

@@ -53,6 +53,43 @@ UPDATE analytics_event e
            AND ev.metadata ? 'request_reference') m
  WHERE e.id = m.id;
 
+-- Reference can be used as Matomo keyword (mtm_kwd), keep the link with a pseudo:
+-- the evaluation's, else the request's (evaluation deleted). Other keywords are kept.
+UPDATE analytics_event e
+   SET metadata = jsonb_set(e.metadata, '{mtm_kwd}', to_jsonb(m.pseudonym))
+  FROM (SELECT ev.id,
+               COALESCE('REF-' || evaluation.uid, 'REF-' || r.id) AS pseudonym
+          FROM analytics_event ev
+          LEFT JOIN evaluations_evaluation evaluation
+            ON evaluation.reference = ev.metadata ->> 'mtm_kwd'
+          LEFT JOIN evaluations_request r
+            ON r.reference = ev.metadata ->> 'mtm_kwd'
+         WHERE jsonb_typeof(ev.metadata) = 'object'
+           AND ev.metadata ? 'mtm_kwd') m
+ WHERE e.id = m.id
+   AND m.pseudonym IS NOT NULL;
+
+UPDATE analytics_event e
+   SET metadata = jsonb_set(
+           e.metadata, '{url}',
+           to_jsonb(replace(
+               e.metadata ->> 'url',
+               'mtm_kwd=' || m.kwd,
+               'mtm_kwd=' || m.pseudonym)))
+  FROM (SELECT ev.id, u.kwd,
+               COALESCE('REF-' || evaluation.uid, 'REF-' || r.id) AS pseudonym
+          FROM analytics_event ev
+          CROSS JOIN LATERAL (
+              SELECT substring(ev.metadata ->> 'url' from '[?&]mtm_kwd=([^&#]*)') AS kwd) u
+          LEFT JOIN evaluations_evaluation evaluation
+            ON evaluation.reference = u.kwd
+          LEFT JOIN evaluations_request r
+            ON r.reference = u.kwd
+         WHERE jsonb_typeof(ev.metadata -> 'url') = 'string'
+           AND ev.metadata ->> 'url' ~ '[?&]mtm_kwd=') m
+ WHERE e.id = m.id
+   AND m.pseudonym IS NOT NULL;
+
 -- Tables without statistical value
 TRUNCATE analytics_cspreport,
          confs_hostedfile,
@@ -125,6 +162,21 @@ UPDATE petitions_resultsnapshot
 UPDATE petitions_statuslog SET update_comment = '', applicant_message = '';
 
 UPDATE hedges_hedgedata SET data = '[]';
+
+-- A hedge identifier opens the real drawing on production, and can leak geolocation.
+-- Keep a matching with a generated uuid.
+CREATE TEMP TABLE hedge_ids AS
+    SELECT id AS old_id, gen_random_uuid() AS new_id FROM hedges_hedgedata;
+
+UPDATE petitions_petitionproject p
+   SET hedge_data_id = h.new_id
+  FROM hedge_ids h
+ WHERE p.hedge_data_id = h.old_id;
+
+UPDATE hedges_hedgedata d
+   SET id = h.new_id
+  FROM hedge_ids h
+ WHERE d.id = h.old_id;
 
 -- PACAGE numbers identify farmers.
 UPDATE hedges_pacage p

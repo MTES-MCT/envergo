@@ -711,7 +711,7 @@ Le mode est obligatoire :
   de passe d'origine.
 - `anonymization` : `pseudonymization`, plus la suppression des données
   personnelles, sensibles ou géolocalisées inutiles aux statistiques (textes
-  libres, adresses, coordonnées dans les URLs, géométries des haies,
+  libres, adresses, coordonnées dans les URLs, géométries et identifiants des haies,
   références, fichiers). Utilisé pour la copie statistiques
   (`bin/sync_stats_db.sh`).
 
