@@ -1,4 +1,5 @@
 import logging
+from collections import defaultdict
 
 from django.contrib.gis.db import models as gis_models
 from django.contrib.gis.db.models.functions import Distance
@@ -218,6 +219,38 @@ class ZoneManager(models.Manager):
             dept_code,
             lateral_filter="AND ST_Covers(zz.geometry, c.geom) LIMIT 1",
         )
+
+    def find_covering_maps(self, centroids, map_ids):
+        """Return the ids of the given maps covering each centroid, keyed like `centroids`.
+
+        Keys come back as strings. Centroids that none of the maps cover are absent.
+        """
+        if not centroids or not map_ids:
+            return {}
+
+        values_sql, params = self._build_centroid_values(centroids)
+        params.append(list(map_ids))
+
+        sql = f"""
+            WITH centroids(point_id, geom) AS (VALUES {values_sql})
+            SELECT c.point_id, z.map_id
+            FROM centroids c
+            JOIN LATERAL (
+                SELECT zz.map_id
+                FROM geodata_zone zz
+                WHERE zz.map_id = ANY(%s)
+                AND ST_Covers(zz.geometry, c.geom)
+            ) z ON TRUE
+        """
+
+        with connection.cursor() as cursor:
+            cursor.execute(sql, params)
+            rows = cursor.fetchall()
+
+        covering_maps = defaultdict(set)
+        for point_id, map_id in rows:
+            covering_maps[point_id].add(map_id)
+        return dict(covering_maps)
 
     def find_nearest(self, centroid, map_type, dept_code, max_distance_m):
         """Return the closest zone within ``max_distance_m``, or None.
