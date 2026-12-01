@@ -7,7 +7,7 @@
     <meta name="description"
           content="Attestation de non-opposition à déclaration d’un projet de destruction de haie">
     <meta name="keywords" content="haie, déclaration, non-opposition">
-    <title>Attestation de non-opposition n° {{ dossier_number|format_ds_number }}</title>
+    <title>Attestation de non-opposition − dossier n° {{ dossier_number|format_ds_number }}</title>
     <style>
       @font-face {
         font-family: Marianne;
@@ -39,7 +39,8 @@
         text-align: justify;
       }
 
-      .prefecture {
+      .prefecture,
+      .centered {
         text-align: center;
       }
 
@@ -63,12 +64,14 @@
     <p class="prefecture">Préfecture − {{ department }}</p>
 
     <h1>
-      Attestation n° {{ dossier_number|format_ds_number }} de non-opposition à déclaration d’un projet de destruction de haie présenté par {{ applicant }} au titre des articles L. 412-21 et suivants du code de l’environnement
+      Attestation de non-opposition à déclaration d’un projet de destruction de haie présenté par {{ applicant }} au titre des articles L. 412-21 et suivants du code de l’environnement
+      <br>
+      Dossier n° {{ dossier_number|format_ds_number }}
     </h1>
 
-    <p>Le Préfet du département {{ department }}</p>
+    <p class="centered">Le Préfet du département {{ department }}</p>
 
-    <p>Atteste :</p>
+    <p class="centered">Atteste :</p>
 
     <p>
       Le pétitionnaire {{ applicant }} bénéficie, à condition de respecter les obligations de replantation prévues par l’article L. 412-25 du code de l’environnement, d’une absence d’opposition à sa demande de destruction de haie
