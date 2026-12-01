@@ -33,7 +33,7 @@ La décision du Préfet pourra être :
 {% if first_allowed_work_date %}Si vous ne recevez aucune réponse en date du {{ due_date|date:"DATE_FORMAT" }}, vous disposerez d’un accord tacite. Vous pourrez commencer vos travaux à la fin de la période d’interdiction du département, le {{ first_allowed_work_date|date:"DATE_FORMAT" }}.
 {% else %}Si vous ne recevez aucune réponse en date du {{ due_date|date:"DATE_FORMAT" }}, vous disposerez d’un accord tacite et vous pourrez commencer vos travaux.
 {% endif %}
-Une présentation complète des dispositions légales qui encadrent l’instruction de votre déclaration et la décision du Préfet, et de vos droits, est disponible à ce lien : {{ faq_url }}
+Une présentation complète des dispositions légales qui encadrent l’instruction de votre déclaration et la décision du Préfet est disponible à ce lien : {{ faq_url }}
 
 Le guichet unique de la haie – {{ department }}
 
