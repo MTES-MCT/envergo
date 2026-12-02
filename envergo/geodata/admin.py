@@ -1,5 +1,4 @@
 import logging
-from os.path import splitext
 
 from celery.result import AsyncResult
 from django import forms
@@ -35,19 +34,17 @@ from envergo.geodata.tasks import (
 )
 from envergo.geodata.utils import MAP_FILE_ALLOWED_TYPES, InvalidMapFile, open_map_file
 from envergo.utils.forms import AllowedFileTypesMixin
-from envergo.utils.validators import CSV_MIME_TYPES, detect_mime
+from envergo.utils.validators import (
+    CSV_MIME_TYPES,
+    GPKG_MIME_TYPES,
+    ZIP_MIME_TYPES,
+    validate_file_type,
+)
 
-# A geopackage is a sqlite database; the exact label depends on the libmagic
-# version. The extension drives how `open_map_file` reads the file, so each
-# extension is checked against the content types it is allowed to hold.
-BATCH_FILE_MIME_TYPES = {
-    ".gpkg": {
-        "application/vnd.sqlite3",
-        "application/x-sqlite3",
-        "application/geopackage+sqlite3",
-    },
-    ".zip": {"application/zip", "application/x-zip-compressed"},
-}
+MAP_BATCH_FILE_ALLOWED_TYPES = {".csv": CSV_MIME_TYPES}
+
+# The extension drives how `open_map_file` reads the file.
+BATCH_FILE_ALLOWED_TYPES = {".gpkg": GPKG_MIME_TYPES, ".zip": ZIP_MIME_TYPES}
 
 logger = logging.getLogger(__name__)
 
@@ -313,8 +310,7 @@ class MapAdmin(gis_admin.GISModelAdmin):
 
 
 class MapImportBatchForm(AllowedFileTypesMixin, forms.ModelForm):
-
-    allowed_file_types = {"csv_file": {".csv": CSV_MIME_TYPES}}
+    allowed_file_types = {"csv_file": MAP_BATCH_FILE_ALLOWED_TYPES}
 
     def clean_csv_file(self):
         file = self.cleaned_data["csv_file"]
@@ -550,31 +546,11 @@ class MapImportBatchAdmin(admin.ModelAdmin):
                 status=400,
             )
 
-        _, extension = splitext(file.name.lower())
-        allowed_mime_types = BATCH_FILE_MIME_TYPES.get(extension)
-        if allowed_mime_types is None:
-            return JsonResponse(
-                {
-                    "error": "Ce type de fichier n'est pas autorisé "
-                    "(.gpkg ou .zip attendu)."
-                },
-                status=400,
-            )
-
-        # The extension is declarative; check the actual bytes too.
-        detected = detect_mime(file)
-        if detected not in allowed_mime_types:
-            logger.warning(
-                f"Fichier de lot rejeté : {file.name} a un type MIME détecté "
-                f"de {detected}, incompatible avec l'extension {extension}."
-            )
-            return JsonResponse(
-                {
-                    "error": f"Le contenu de ce fichier ne correspond pas à un "
-                    f"fichier {extension}."
-                },
-                status=400,
-            )
+        # Checks the extension, then that the actual bytes match it.
+        try:
+            validate_file_type(file, BATCH_FILE_ALLOWED_TYPES)
+        except ValidationError as error:
+            return JsonResponse({"error": error.messages[0]}, status=400)
 
         if batch.files.filter(name=file.name).exists():
             return JsonResponse(

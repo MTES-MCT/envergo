@@ -105,17 +105,18 @@ def validate_file_size(value):
         )
 
 
-ALLOWED_FILE_TYPES = {
+PETITION_PROJECT_ALLOWED_FILE_TYPES = {
     ".png": {"image/png"},
     ".jpg": {"image/jpeg"},
     ".jpeg": {"image/jpeg"},
+    ".webp": {"image/webp"},
     ".pdf": {"application/pdf"},
     ".zip": ZIP_MIME_TYPES,
 }
 
 
 class PetitionProjectInstructorMessageForm(AllowedFileTypesMixin, forms.Form):
-    allowed_file_types = {"additional_file": ALLOWED_FILE_TYPES}
+    allowed_file_types = {"additional_file": PETITION_PROJECT_ALLOWED_FILE_TYPES}
 
     """Form to send a message through Démarche numérique API."""
 
@@ -235,7 +236,7 @@ class StateChangeForm(AllowedFileTypesMixin, forms.ModelForm):
     appeal notice.
     """
 
-    allowed_file_types = {"prefectural_order": ALLOWED_FILE_TYPES}
+    allowed_file_types = {"prefectural_order": PETITION_PROJECT_ALLOWED_FILE_TYPES}
 
     simulation_check = forms.BooleanField(
         label="J'ai vérifié que la simulation active correspond bien "

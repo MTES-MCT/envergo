@@ -216,18 +216,16 @@ class TestPrivateFileDownloadViewNginx:
             assert self.BUCKET not in value
 
     @pytest.mark.parametrize(
-        "path, disposition",
+        "path",
         [
-            ("media/evaluations/avis.pdf", None),
-            ("media/maps/carte.png", None),
-            ("media/maps/photo.webp", None),
-            ("media/maps/carte.svg", "attachment"),
-            ("media/petitions/arrete.html", "attachment"),
-            # Petitioner uploads are downloaded even when their type is safe.
-            ("upload/requests/REF/plan.pdf", "attachment"),
-            ("upload/requests/REF/photo.jpg", "attachment"),
+            # Private files are downloaded even when their type is safe.
+            "media/evaluations/avis.pdf",
+            "media/maps/carte.png",
+            "media/maps/carte.svg",
+            "upload/requests/REF/plan.pdf",
+            "upload/requests/REF/photo.jpg",
         ],
     )
-    def test_downloads_unsafe_types_and_uploads(self, client, path, disposition):
+    def test_always_downloads(self, client, path):
         response = client.get(f"/fichiers-prives/{path}?{SIGNED_QUERY}")
-        assert response.get("Content-Disposition") == disposition
+        assert response.get("Content-Disposition") == "attachment"
