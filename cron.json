@@ -25,10 +25,6 @@
       "size": "M"
     },
     {
-      "command": "0 4 * * * bash bin/sync_stats_db.sh",
-      "size": "M"
-    },
-    {
       "command": "30 4 * * * python manage.py close_tacit_agreements",
       "size": "M"
     },

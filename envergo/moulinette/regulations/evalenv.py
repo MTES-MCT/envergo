@@ -495,15 +495,14 @@ class AireDeStationnementForm(OptionalFormMixin, forms.Form):
     prefix = "evalenv_rubrique_41"
 
     activate = forms.BooleanField(
-        label="Aire de stationnement ou dépôt de véhicules",
+        label="Aire de stationnement et dépôt de véhicules",
         help_text="Rubrique 41 de l'évaluation environnementale",
         required=True,
         widget=forms.CheckboxInput,
     )
     stationnement = DisplayChoiceField(
         label="Stationnement, hors dépôt de véhicules",
-        help_text="""Stationnement, hors dépôt de véhicules :<br/>
-        Cumul du nombre d'unités autorisés depuis le 16 mai 2017""",
+        help_text="""Cumul du nombre d'unités autorisés depuis le 16 mai 2017""",
         display_label="Aire de stationnement :",
         required=True,
         widget=forms.RadioSelect,
@@ -511,7 +510,7 @@ class AireDeStationnementForm(OptionalFormMixin, forms.Form):
         get_display_value=extract_display_function(StationnementChoices),
     )
     nb_depot = DisplayChoiceField(
-        label="Nombre d'unités en dépôt de véhicules",
+        label="Nombre d'emplacements destinés au dépôt de véhicules",
         help_text="""
             Garage collectif de résidence mobile de loisir, concession, flotte de véhicules.<br/>
             Cumul autorisé depuis le 16 mai 2017
