@@ -88,7 +88,6 @@ from envergo.petitions.models import (
     DECISIONS,
     DOSSIER_STATES,
     FORBIDDEN_STAGE_TRANSITIONS,
-    LOG_TYPES,
     STAGES,
     InvitationToken,
     LatestMessagerieAccess,
@@ -108,9 +107,7 @@ from envergo.petitions.services import (
     get_messages_and_senders_from_ds,
     get_project_context,
     send_message_dossier_ds,
-    update_demarche_numerique_status,
 )
-from envergo.petitions.tasks import send_applicant_message_async
 from envergo.petitions.templatetags.petitions import format_ds_number
 from envergo.users.models import User
 from envergo.utils.tchap import notify
@@ -1884,6 +1881,7 @@ class PetitionProjectInstructorProcedureView(
                 ),
                 is_paused=self.object.is_additional_information_requested,
                 can_switch_to_authorization=self.object.can_switch_to_authorization,
+                is_regime_unique=self.object.is_regime_unique(),
             )
         if action == "request_info":
             return RequestAdditionalInfoForm(
@@ -1936,6 +1934,7 @@ class PetitionProjectInstructorProcedureView(
                     self.object.config and self.object.config.single_procedure
                 ),
                 can_switch_to_authorization=self.object.can_switch_to_authorization,
+                is_regime_unique=self.object.is_regime_unique(),
             ),
         )
         if self.object.can_switch_to_authorization:
@@ -1968,20 +1967,11 @@ class PetitionProjectInstructorProcedureView(
     # ── state_change: modify the dossier stage/decision ──────────────
 
     def state_change_form_valid(self, form):
-        log = form.save(commit=False)
-        log.petition_project = self.object
-        log.created_by = self.request.user
         previous_stage = self.object.stage
         previous_decision = self.object.decision
-        is_closing = log.stage == STAGES.closed
-
-        if form.is_authorization_switch:
-            self.append_applicant_message_notice(log)
 
         try:
-            with transaction.atomic():
-                log.save()
-                self.update_ds_status(log)
+            log = self.record_state_change(form)
         except DemarcheNumeriqueError as e:
             logger.error(e)
             # The status log signal changed the in-memory project before the rollback.
@@ -2000,43 +1990,47 @@ class PetitionProjectInstructorProcedureView(
                 self.get_context_data(state_change_form=form)
             )
 
-        if is_closing:
-            self.schedule_applicant_message(log)
+        if form.is_closing:
             self.notify_closing_succeeded(form)
         elif form.is_authorization_switch:
-            self.schedule_applicant_message(log)
             self.notify_authorization_switch_succeeded()
 
         self.schedule_state_change_telemetry(log, previous_stage, previous_decision)
         return HttpResponseRedirect(self.get_success_url())
 
-    def update_ds_status(self, log):
-        """Update the « Démarche numérique » status to match the new log.
+    def record_state_change(self, form):
+        """Record the instruction event the state change form describes, and return its log."""
+        data = form.cleaned_data
+        project = self.object
+        author = self.request.user
 
-        Skipped when the status is already up to date. Raises
-        DemarcheNumeriqueError on failure so the enclosing transaction
-        rolls the log back.
-        """
-        previous_ds_status = self.object.demarche_numerique_state
-        new_ds_status = DEMARCHE_NUMERIQUE_STATUS_MAPPING[(log.stage, log.decision)]
-        if previous_ds_status != new_ds_status:
-            update_demarche_numerique_status(self.object, new_ds_status)
-
-    def append_applicant_message_notice(self, log):
-        """Append to the log's internal comment that the applicant gets a message."""
-        notice = "Message envoyé au demandeur."
-        if log.update_comment:
-            log.update_comment = f"{log.update_comment}\n{notice}"
+        if form.is_closing:
+            log = project.close_by_express_decision(
+                status_date=data["status_date"],
+                decision=data["decision"],
+                prefectural_order=data["prefectural_order"],
+                applicant_message=data["applicant_message"],
+                update_comment=data["update_comment"],
+                author=author,
+            )
+        elif form.is_authorization_switch:
+            log = project.switch_to_authorization(
+                status_date=data["status_date"],
+                refusal_deadline=data["refusal_deadline"],
+                applicant_message=data["applicant_message"],
+                update_comment=data["update_comment"],
+                author=author,
+            )
         else:
-            log.update_comment = notice
-
-    def schedule_applicant_message(self, log):
-        """Queue the log's applicant message for after commit.
-
-        Sent asynchronously, so a DN messagerie failure never blocks the state
-        change. The task retry policy handles transient errors.
-        """
-        transaction.on_commit(lambda: send_applicant_message_async.delay(log.pk))
+            log = project.change_status_manually(
+                status_date=data["status_date"],
+                stage=data["stage"],
+                decision=data["decision"],
+                due_date=data["due_date"],
+                update_comment=data["update_comment"],
+                author=author,
+            )
+        return log
 
     def notify_closing_succeeded(self, form):
         attachment_phrase = (
@@ -2118,71 +2112,27 @@ class PetitionProjectInstructorProcedureView(
         """Instructor requested additional data."""
 
         project = self.object
+        project.request_complements(
+            complements_due_date=form.cleaned_data["info_due_date"],
+            applicant_message=form.cleaned_data["request_message"],
+            author=self.request.user,
+        )
 
-        try:
-            with transaction.atomic():
-                StatusLog.objects.create(
-                    petition_project=project,
-                    type=LOG_TYPES.suspension,
-                    due_date=form.cleaned_data["info_due_date"],
-                    original_due_date=project.due_date,
-                    created_by=self.request.user,
-                    update_comment="Suspension de l’instruction, message envoyé au demandeur.",
-                    stage=project.stage,
-                    decision=project.decision,
-                )
+        self.notify_request_info(project)
 
-                message = form.cleaned_data["request_message"]
-                dn_response = send_message_dossier_ds(self.object, message)
+        log_event(
+            "dossier",
+            "suspension_delai",
+            self.request,
+            switch="on",
+            **project.get_log_event_data(),
+            **get_matomo_tags(self.request),
+        )
 
-                if dn_response is None or dn_response.get("errors") is not None:
-                    if not settings.DEMARCHE_NUMERIQUE["ENABLED"]:
-                        messages.info(
-                            self.request,
-                            """L'accès à l'API « Démarche numérique » n'est pas activée.
-                            Le message n'est pas envoyé""",
-                        )
-                    else:
-                        # Raise to abort the transaction and roll back the
-                        # suspension log created above.
-                        raise DemarcheNumeriqueError(message="DN message not sent")
-
-            self.notify_request_info(project)
-
-            log_event(
-                "dossier",
-                "suspension_delai",
-                self.request,
-                switch="on",
-                **project.get_log_event_data(),
-                **get_matomo_tags(self.request),
-            )
-
-            messagerie_url = reverse(
-                "petition_project_instructor_messagerie_view",
-                args=[project.reference],
-            )
-            messages.success(
-                self.request,
-                f"""
-                Le message au demandeur a bien été envoyé.
-                <a href="{messagerie_url}">Retrouvez-le dans la messagerie.</a>
-                """,
-            )
-            return HttpResponseRedirect(self.get_success_url())
-
-        except DemarcheNumeriqueError:
-            messages.error(
-                self.request,
-                f"""Le message n'a pas pu être envoyé.
-                Merci de ré-essayer dans quelques minutes.
-                Si le problème persiste,
-                <a href='{reverse("contact_us")}{settings.CONTACT_TEAM_ANCHOR}'>
-                    contacter l'équipe du guichet unique de la haie
-                </a> en indiquant l'identifiant du dossier.
-                """,
-            )
-            return HttpResponseRedirect(self.get_success_url())
+        self.notify_applicant_message_scheduled(
+            "L'instruction du dossier est suspendue."
+        )
+        return HttpResponseRedirect(self.get_success_url())
 
     def notify_request_info(self, project):
         """Send Mattermost notification for a request for additional info."""
@@ -2225,29 +2175,11 @@ class PetitionProjectInstructorProcedureView(
             )
             return HttpResponseRedirect(self.get_success_url())
 
-        info_receipt_date = form.cleaned_data["info_receipt_date"]
-        new_due_date = form.cleaned_data.get("due_date")
-
-        StatusLog.objects.create(
-            petition_project=project,
-            type=LOG_TYPES.resumption,
-            info_receipt_date=info_receipt_date,
-            due_date=new_due_date,
-            created_by=self.request.user,
-            update_comment=(
-                "Reprise de l’instruction, date d'échéance ajustée."
-                if new_due_date
-                else "Reprise de l’instruction."
-            ),
-            stage=project.stage,
-            decision=project.decision,
+        log = project.receive_complements(
+            received_on=form.cleaned_data["info_receipt_date"],
+            due_date=form.cleaned_data.get("due_date"),
+            author=self.request.user,
         )
-
-        # Receiving the documents restarts the delay, so a new receipt goes out.
-        # ResumeProcessingForm requires the due date here, so it is never None.
-        sends_receipt = project.is_declaration_instruction()
-        if sends_receipt:
-            project.schedule_declaration_receipt(info_receipt_date, new_due_date)
 
         self.notify_resume_processing(project)
 
@@ -2260,28 +2192,12 @@ class PetitionProjectInstructorProcedureView(
             **get_matomo_tags(self.request),
         )
 
-        self.notify_resume_succeeded(sends_receipt)
+        outcome = "L'instruction du dossier a repris."
+        if log.applicant_message:
+            self.notify_applicant_message_scheduled(outcome)
+        else:
+            messages.success(self.request, outcome)
         return HttpResponseRedirect(self.get_success_url())
-
-    def notify_resume_succeeded(self, sends_receipt):
-        """Flash a success message, pointing to the messagerie when a receipt goes out."""
-        if not sends_receipt:
-            messages.success(self.request, "L'instruction du dossier a repris.")
-            return
-
-        messagerie_url = reverse(
-            "petition_project_instructor_messagerie_view",
-            args=[self.object.reference],
-        )
-        messages.success(
-            self.request,
-            format_html(
-                "L'instruction du dossier a repris. Le récépissé de déclaration sera "
-                "envoyé au demandeur dans quelques instants. "
-                '<a href="{}">Retrouvez-le dans la messagerie.</a>',
-                messagerie_url,
-            ),
-        )
 
     def notify_resume_processing(self, project):
         """Send Mattermost notification for instruction resumption."""
