@@ -288,7 +288,7 @@ def test_evalenv_aire_de_stationnement_depot_cas_par_cas(admin_client):
         res, "moulinette/eval_env/aire_de_stationnement_cas_par_cas.html"
     )
     content = res.content.decode()
-    assert "ou d’un dépôt de véhicules, comportant plus de 50 emplacements" in content
+    assert "ou d’un dépôt de véhicules, comportant 50 emplacements ou plus" in content
     assert "≥ 50 unités" in content
 
 
