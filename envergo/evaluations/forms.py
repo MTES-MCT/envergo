@@ -251,7 +251,7 @@ class WizardContactForm(EvaluationFormMixin, forms.ModelForm):
         return cleaned_data
 
 
-ALLOWED_FILE_TYPES = {
+EVALUATION_REQUEST_ALLOWED_FILE_TYPES = {
     ".png": {"image/png"},
     ".jpg": {"image/jpeg"},
     ".jpeg": {"image/jpeg"},
@@ -262,7 +262,7 @@ ALLOWED_FILE_TYPES = {
 
 
 class WizardFilesForm(AllowedFileTypesMixin, forms.ModelForm):
-    allowed_file_types = {"additional_files": ALLOWED_FILE_TYPES}
+    allowed_file_types = {"additional_files": EVALUATION_REQUEST_ALLOWED_FILE_TYPES}
 
     additional_files = MultipleFileField(
         label=_("Additional files you might deem useful for the evaluation"),

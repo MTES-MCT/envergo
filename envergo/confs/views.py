@@ -10,7 +10,7 @@ from django.views import View
 from django.views.static import serve
 
 from envergo.confs.models import HostedFile
-from envergo.utils.storages import PrivateUploadStorage
+from envergo.utils.storages import PublicMediaStorage
 
 # The nginx `internal` locations (nginx.conf.erb) that X-Accel-Redirect
 # targets: nginx fetches from S3, the S3 url never reaches the client.
@@ -26,8 +26,8 @@ INLINE_SAFE_CONTENT_TYPES = {
     "image/webp",
 }
 
-# Petitioner uploads are untrusted: always downloaded, whatever their type.
-UPLOAD_PREFIX = f"{PrivateUploadStorage.location}/"
+# Public medias are uploaded by administrators, they are considered as safe and can be served in browser.
+PUBLIC_MEDIA_PREFIX = f"{PublicMediaStorage.location}/"
 
 
 def reencode_s3_key(path):
@@ -54,7 +54,7 @@ def opens_inline(file_path):
 
     The type is guessed from the name, as S3 stored it at upload.
     """
-    if file_path.startswith(UPLOAD_PREFIX):
+    if not file_path.startswith(PUBLIC_MEDIA_PREFIX):
         return False
     content_type, encoding = mimetypes.guess_type(file_path)
     return encoding is None and content_type in INLINE_SAFE_CONTENT_TYPES

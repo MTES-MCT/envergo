@@ -24,7 +24,7 @@ from django.utils.translation import gettext_lazy as _
 
 from envergo.analytics.models import Event
 from envergo.evaluations.forms import (
-    ALLOWED_FILE_TYPES,
+    EVALUATION_REQUEST_ALLOWED_FILE_TYPES,
     EvaluationFormMixin,
     EvaluationVersionForm,
 )
@@ -565,7 +565,7 @@ class EvaluationAdmin(admin.ModelAdmin):
 
 
 class RequestFileAdminForm(AllowedFileTypesMixin, forms.ModelForm):
-    allowed_file_types = {"file": ALLOWED_FILE_TYPES}
+    allowed_file_types = {"file": EVALUATION_REQUEST_ALLOWED_FILE_TYPES}
 
     class Meta:
         model = RequestFile
