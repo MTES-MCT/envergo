@@ -3,7 +3,7 @@
     window.$crisp = window.$crisp || [];
     window.CRISP_WEBSITE_ID="{{ CRISP_WEBSITE_ID }}";
     {% if crisp_url_page %}
-      window.$crisp.push(["set", "session:data", [[["url_page", "{{ crisp_url_page|escapejs }}"]]]]);
+      window.$crisp.push(["set", "session:event", [[["simulation", {"url": "{{ crisp_url_page|escapejs }}"}]]]]);
     {% endif %}
     (function(){
       var d = document;
