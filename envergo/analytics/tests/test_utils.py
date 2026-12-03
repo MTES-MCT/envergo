@@ -1,11 +1,17 @@
 from unittest.mock import patch
 
+import dns.name
+import dns.resolver
 import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.test import override_settings
 
 from envergo.analytics.models import Event
-from envergo.analytics.utils import is_request_from_a_bot, log_event
+from envergo.analytics.utils import (
+    REVERSE_DNS_TIMEOUT,
+    is_request_from_a_bot,
+    log_event,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -109,28 +115,47 @@ def test_is_request_from_a_bot_invalid_ip(rf):
     assert is_request_from_a_bot(request) is False
 
 
-@patch("envergo.analytics.utils.socket.gethostbyaddr")
-def test_is_request_from_a_bot_dns_error(mock_gethostbyaddr, rf):
+@patch("envergo.analytics.utils.dns.resolver.resolve")
+def test_is_request_from_a_bot_dns_error(mock_resolve, rf):
     """Returns False when DNS lookup fails."""
-    mock_gethostbyaddr.side_effect = OSError("DNS lookup failed")
+    mock_resolve.side_effect = dns.resolver.NXDOMAIN()
     request = rf.get("/")
     request.META["HTTP_X_REAL_IP"] = "66.249.66.1"
     assert is_request_from_a_bot(request) is False
 
 
-@patch("envergo.analytics.utils.socket.gethostbyaddr")
-def test_is_request_from_a_bot_googlebot(mock_gethostbyaddr, rf):
+@patch("envergo.analytics.utils.dns.resolver.resolve")
+def test_is_request_from_a_bot_dns_timeout(mock_resolve, rf):
+    """Returns False when DNS lookup exceeds its time limit."""
+    mock_resolve.side_effect = dns.resolver.LifetimeTimeout(timeout=3, errors={})
+    request = rf.get("/")
+    request.META["HTTP_X_REAL_IP"] = "66.249.66.1"
+    assert is_request_from_a_bot(request) is False
+    assert mock_resolve.call_args.kwargs["lifetime"] == REVERSE_DNS_TIMEOUT
+
+
+@patch("envergo.analytics.utils.dns.resolver.resolve")
+def test_is_request_from_a_bot_googlebot(mock_resolve, rf):
     """Returns True for known bot domains."""
-    mock_gethostbyaddr.return_value = ("crawl-66-249-66-1.googlebot.com", [], [])
+    mock_resolve.return_value = [dns.name.from_text("crawl-66-249-66-1.googlebot.com")]
     request = rf.get("/")
     request.META["HTTP_X_REAL_IP"] = "66.249.66.1"
     assert is_request_from_a_bot(request) is True
 
 
-@patch("envergo.analytics.utils.socket.gethostbyaddr")
-def test_is_request_from_a_bot_not_a_bot(mock_gethostbyaddr, rf):
+@patch("envergo.analytics.utils.dns.resolver.resolve")
+def test_is_request_from_a_bot_lookalike_domain(mock_resolve, rf):
+    """Returns False for a domain that only ends with a bot domain's letters."""
+    mock_resolve.return_value = [dns.name.from_text("crawl.evilgooglebot.com")]
+    request = rf.get("/")
+    request.META["HTTP_X_REAL_IP"] = "66.249.66.1"
+    assert is_request_from_a_bot(request) is False
+
+
+@patch("envergo.analytics.utils.dns.resolver.resolve")
+def test_is_request_from_a_bot_not_a_bot(mock_resolve, rf):
     """Returns False for unknown domains."""
-    mock_gethostbyaddr.return_value = ("some-random-host.example.com", [], [])
+    mock_resolve.return_value = [dns.name.from_text("some-random-host.example.com")]
     request = rf.get("/")
     request.META["HTTP_X_REAL_IP"] = "192.168.1.1"
     assert is_request_from_a_bot(request) is False
