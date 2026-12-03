@@ -9,9 +9,11 @@ from dateutil import parser
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
+from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.db.models import Q
 from django.http import QueryDict
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
@@ -26,9 +28,13 @@ from envergo.moulinette.models import MoulinetteHaie, MoulinetteHaieUrlMixin, Re
 from envergo.moulinette.utils import MoulinetteUrl
 from envergo.petitions.demarche_numerique.models import Dossier
 from envergo.petitions.services import (
+    DEMARCHE_NUMERIQUE_STATUS_MAPPING,
+    attestation_non_opposition_pdf,
+    declaration_receipt_message,
     dossier_state_changed_outside_guh_alert,
     dossier_submission_alert,
     log_dossier_submission_event,
+    update_demarche_numerique_status,
 )
 from envergo.utils.models import ResultSnapshotBase
 from envergo.utils.urls import extract_param_from_url, update_qs
@@ -62,6 +68,18 @@ STAGES = Choices(
     ("closed", "Dossier clos"),
 )
 
+INSTRUCTION_STAGES = (
+    STAGES.instruction_d,
+    STAGES.instruction_a,
+    STAGES.instruction_h,
+)
+
+# Stages where the decision on a deposited dossier is still pending.
+PENDING_DECISION_STAGES = INSTRUCTION_STAGES + (
+    STAGES.preparing_decision,
+    STAGES.notification,
+)
+
 DECISIONS = Choices(
     ("unset", "À déterminer"),
     ("tacit_agreement", "Accord tacite"),
@@ -69,6 +87,20 @@ DECISIONS = Choices(
     ("opposition", "Opposition"),
     ("dropped", "Classé sans suite"),
 )
+
+
+class SilenceRule(models.TextChoices):
+    """What the administration's silence means once the instruction deadline passes."""
+
+    AGREEMENT = "agreement", "Silence vaut accord"
+    REFUSAL = "refusal", "Silence vaut refus"
+
+
+# Instruction stages of the régime unique. Other stages carry no silence rule.
+SILENCE_RULE_BY_INSTRUCTION_STAGE = {
+    STAGES.instruction_d: SilenceRule.AGREEMENT,
+    STAGES.instruction_a: SilenceRule.REFUSAL,
+}
 
 FORBIDDEN_STAGE_TRANSITIONS = {
     (
@@ -95,15 +127,15 @@ def dn_archive_file_format(instance, filename):
 
 
 def prefectural_order_file_format(instance, filename):
-    """Build the upload path for a prefectural order file.
+    """Build the upload path for a decision document.
 
-    The random secret makes the public url impossible to guess, since the
-    file is stored on a public-read bucket. `instance` is a StatusLog.
+    The random secret keeps the path unguessable, a second safeguard behind
+    the private bucket. `instance` is a StatusLog.
     """
     _, extension = splitext(filename)
     secret = secrets.token_urlsafe(16)
     reference = instance.petition_project.reference
-    return f"arrete_prefectoral/{reference}_{secret}{extension}"
+    return f"decision/{reference}_{secret}{extension}"
 
 
 def read_submission_date(fetched_dossier: dict) -> date:
@@ -131,13 +163,349 @@ def declaration_due_date(submission_date: date) -> date:
     return submission_date + relativedelta(months=2)
 
 
-class PetitionProject(MoulinetteHaieUrlMixin, models.Model):
+class PetitionProjectQuerySet(models.QuerySet):
+    """Named selections of petition projects."""
+
+    def regime_unique(self):
+        """The dossiers under the régime unique."""
+        return self.filter(_category=HedgeCategory.ru)
+
+    def decision_pending(self):
+        """The dossiers still waiting for a decision."""
+        return self.filter(stage__in=PENDING_DECISION_STAGES)
+
+    def not_suspended(self):
+        """The dossiers not waiting for additional documents from the applicant."""
+        return self.filter(is_additional_information_requested=False)
+
+    def due_for_tacit_agreement(self, today: date):
+        """The dossiers whose silence became agreement on or before `today`."""
+        return (
+            self.regime_unique()
+            .decision_pending()
+            .not_suspended()
+            .filter(silence_rule=SilenceRule.AGREEMENT, silence_deadline__lte=today)
+            .select_related("department", "hedge_data")
+            .defer("department__geometry")
+        )
+
+
+class InstructionMixin:
+    """The instruction events of a dossier.
+
+    Each action builds its status log before changing the dossier. The log reads
+    the dossier's previous state.
+    """
+
+    def start_instruction(self, *, submission_date):
+        """On dépôt, move the dossier into its instruction stage."""
+        instruction_stage = self._first_instruction_stage()
+        agreement_deadline = self._agreement_deadline_on_entering(
+            instruction_stage, submission_date
+        )
+
+        log = StatusLog(
+            petition_project=self,
+            type=LOG_TYPES.status_change,
+            stage=instruction_stage,
+            decision=DECISIONS.unset,
+            # The instruction is due when silence turns into an agreement.
+            due_date=agreement_deadline,
+            agreement_deadline=agreement_deadline,
+            update_comment="Dépôt du dossier : passage automatique en instruction.",
+        )
+        self.stage = instruction_stage
+        self.decision = DECISIONS.unset
+        self.due_date = agreement_deadline
+        self.silence_rule = self.silence_rule_in(instruction_stage)
+        self.silence_deadline = agreement_deadline
+        return self._record_event(log)
+
+    def request_complements(self, *, complements_due_date, applicant_message, author):
+        """An instructor suspends the instruction until the applicant sends compléments."""
+        log = StatusLog(
+            petition_project=self,
+            type=LOG_TYPES.suspension,
+            stage=self.stage,
+            decision=self.decision,
+            due_date=complements_due_date,
+            original_due_date=self.due_date,
+            applicant_message=applicant_message,
+            update_comment="Suspension de l’instruction, message envoyé au demandeur.",
+            created_by=author,
+        )
+        self.is_additional_information_requested = True
+        self.due_date = complements_due_date
+        return self._record_event(log)
+
+    def receive_complements(self, *, received_on, due_date, author):
+        """An instructor resumes the instruction on receiving the compléments.
+
+        When silence means agreement, the delay restarts on `received_on`, and its
+        end becomes the due date in place of `due_date`. The applicant gets a new
+        récépissé stating it.
+        """
+        restarts_agreement_delay = self.silence_rule == SilenceRule.AGREEMENT
+        if restarts_agreement_delay:
+            agreement_deadline = declaration_due_date(received_on)
+            due_date = agreement_deadline
+            applicant_message = declaration_receipt_message(self, received_on, due_date)
+        else:
+            agreement_deadline = None
+            applicant_message = ""
+
+        if due_date:
+            update_comment = "Reprise de l’instruction, date d'échéance ajustée."
+        else:
+            update_comment = "Reprise de l’instruction."
+
+        log = StatusLog(
+            petition_project=self,
+            type=LOG_TYPES.resumption,
+            stage=self.stage,
+            decision=self.decision,
+            info_receipt_date=received_on,
+            due_date=due_date,
+            agreement_deadline=agreement_deadline,
+            applicant_message=applicant_message,
+            update_comment=update_comment,
+            created_by=author,
+        )
+        self.is_additional_information_requested = False
+        self.due_date = due_date
+        if restarts_agreement_delay:
+            self.silence_deadline = agreement_deadline
+        return self._record_event(log)
+
+    def switch_to_authorization(
+        self,
+        *,
+        status_date,
+        refusal_deadline,
+        applicant_message,
+        update_comment,
+        author,
+    ):
+        """An instructor moves a déclaration into authorisation.
+
+        Silence then means refusal at `refusal_deadline`.
+        """
+        notice = "Message envoyé au demandeur."
+        if update_comment:
+            log_comment = f"{update_comment}\n{notice}"
+        else:
+            log_comment = notice
+
+        log = StatusLog(
+            petition_project=self,
+            type=LOG_TYPES.status_change,
+            stage=STAGES.instruction_a,
+            decision=self.decision,
+            status_date=status_date,
+            due_date=refusal_deadline,
+            refusal_deadline=refusal_deadline,
+            applicant_message=applicant_message,
+            update_comment=log_comment,
+            created_by=author,
+        )
+        self.stage = STAGES.instruction_a
+        self.due_date = refusal_deadline
+        self.silence_rule = SilenceRule.REFUSAL
+        self.silence_deadline = refusal_deadline
+        return self._record_event(log)
+
+    def close_by_express_decision(
+        self,
+        *,
+        status_date,
+        decision,
+        prefectural_order,
+        applicant_message,
+        update_comment,
+        author,
+    ):
+        """An instructor closes the dossier with an express decision.
+
+        `prefectural_order` is the decision document, or None when the decision has none.
+        """
+        log = StatusLog(
+            petition_project=self,
+            type=LOG_TYPES.status_change,
+            stage=STAGES.closed,
+            status_date=status_date,
+            decision=decision,
+            due_date=None,
+            prefectural_order=prefectural_order,
+            applicant_message=applicant_message,
+            update_comment=update_comment,
+            created_by=author,
+        )
+        self.stage = STAGES.closed
+        self.decision = decision
+        self.due_date = None
+        self.silence_rule = None
+        self.silence_deadline = None
+        return self._record_event(log)
+
+    def close_by_tacit_agreement(self):
+        """The nightly job closes the dossier by tacit agreement, with the attestation de non-opposition."""
+        agreement_date = self.silence_deadline
+        attestation = ContentFile(
+            attestation_non_opposition_pdf(self, agreement_date),
+            name="attestation_non_opposition.pdf",
+        )
+        applicant_message = render_to_string(
+            "haie/petitions/tacit_agreement_message.txt"
+        )
+
+        log = StatusLog(
+            petition_project=self,
+            type=LOG_TYPES.status_change,
+            stage=STAGES.closed,
+            status_date=agreement_date,
+            decision=DECISIONS.tacit_agreement,
+            due_date=None,
+            prefectural_order=attestation,
+            applicant_message=applicant_message,
+            update_comment=(
+                "Clôture automatique : silence vaut accord. "
+                "Message envoyé au demandeur avec l’attestation de non-opposition."
+            ),
+        )
+        self.stage = STAGES.closed
+        self.decision = DECISIONS.tacit_agreement
+        self.due_date = None
+        self.silence_rule = None
+        self.silence_deadline = None
+        return self._record_event(log)
+
+    # Note: This method only exists because the current UI allows for any transition
+    # stage transition, even ones that should not be possible.
+    # UI is being redesigned right now, so this method is meant to be removed in the end.
+    def change_status_manually(
+        self, *, status_date, stage, decision, due_date, update_comment, author
+    ):
+        """An instructor sets the stage, decision and due date freely, outside the named actions.
+
+        Entering a stage where silence means agreement starts the agreement delay on `status_date`.
+        The silence deadline stays only while the silence rule stays.
+        """
+        started_agreement_deadline = self._agreement_deadline_on_entering(
+            stage, status_date
+        )
+
+        silence_rule_in_new_stage = self._silence_rule_after_entering(stage)
+        if started_agreement_deadline:
+            silence_deadline = started_agreement_deadline
+        elif silence_rule_in_new_stage == self.silence_rule:
+            silence_deadline = self.silence_deadline
+        else:
+            silence_deadline = None
+
+        log = StatusLog(
+            petition_project=self,
+            type=LOG_TYPES.status_change,
+            status_date=status_date,
+            stage=stage,
+            decision=decision,
+            due_date=due_date,
+            agreement_deadline=started_agreement_deadline,
+            update_comment=update_comment,
+            created_by=author,
+        )
+        self.stage = stage
+        self.decision = decision
+        self.due_date = due_date
+        self.silence_rule = silence_rule_in_new_stage
+        self.silence_deadline = silence_deadline
+        return self._record_event(log)
+
+    def _first_instruction_stage(self):
+        """The stage a dossier enters when its instruction starts."""
+        if self.is_regime_unique():
+            stage = STAGES.instruction_d
+        else:
+            stage = STAGES.instruction_h
+        return stage
+
+    def _agreement_deadline_on_entering(self, stage, start_date: date) -> date | None:
+        """When silence turns into agreement, for a dossier entering `stage` on `start_date`.
+
+        None when silence in `stage` means no agreement, or when the dossier is already there.
+        """
+        starts_agreement_delay = (
+            self.silence_rule_in(stage) == SilenceRule.AGREEMENT and self.stage != stage
+        )
+
+        deadline = None
+        if starts_agreement_delay:
+            deadline = declaration_due_date(start_date)
+        return deadline
+
+    def _silence_rule_after_entering(self, stage) -> SilenceRule | None:
+        """What silence will mean once the dossier enters `stage`."""
+        if stage in INSTRUCTION_STAGES:
+            rule = self.silence_rule_in(stage)
+        elif stage in PENDING_DECISION_STAGES:
+            # Outside instruction, a pending dossier keeps its current rule.
+            rule = self.silence_rule
+        else:
+            rule = None
+        return rule
+
+    def _record_event(self, log):
+        """Save the event's log and the dossier, mirror them in « Démarche numérique », and return the log.
+
+        On failure, nothing is saved and the uploaded decision document is deleted.
+        """
+        try:
+            with transaction.atomic():
+                log.save()
+                self.save()
+                self._sync_demarche_numerique_status(log)
+                if log.applicant_message:
+                    self._schedule_applicant_message(log)
+        except Exception:
+            self._delete_uploaded_decision_document(log)
+            raise
+        return log
+
+    def _delete_uploaded_decision_document(self, log):
+        """Remove the log's decision document from storage, if the save uploaded it."""
+        document = log.prefectural_order
+        is_in_storage = document and document._committed
+        if is_in_storage:
+            document.delete(save=False)
+
+    def _sync_demarche_numerique_status(self, log):
+        """Update the « Démarche numérique » status to match the new log, when it differs."""
+        new_status = DEMARCHE_NUMERIQUE_STATUS_MAPPING[(log.stage, log.decision)]
+        if self.demarche_numerique_state != new_status:
+            update_demarche_numerique_status(self, new_status)
+
+    def _schedule_applicant_message(self, log):
+        """Queue the log's applicant message for after commit.
+
+        Sent asynchronously, so a DN messagerie failure never blocks the state
+        change. The task retry policy handles transient errors. A queuing
+        failure is logged and leaves the state change in place.
+        """
+        # Imported here: the tasks module imports this one.
+        from envergo.petitions.tasks import send_applicant_message_async
+
+        transaction.on_commit(
+            lambda: send_applicant_message_async.delay(log.pk), robust=True
+        )
+
+
+class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
     """A petition project by a project owner.
 
     A petition project will store any data needed to follow up a request concerning a hedge.
     Both the project owner and the public administration will be able to follow up the request.
     """
 
+    objects = PetitionProjectQuerySet.as_manager()
     tracker = FieldTracker()
 
     reference = models.CharField(
@@ -269,13 +637,27 @@ class PetitionProject(MoulinetteHaieUrlMixin, models.Model):
 
     is_additional_information_requested = models.BooleanField(
         "En attente d'informations complémentaires ?",
-        help_text="Ce champ est mis à jour automatiquement à la création des StatusLogs",
+        help_text="Mis à jour par les étapes de l'instruction.",
         default=False,
     )
 
     due_date = models.DateField(
         "Date de prochaine échéance",
-        help_text="Ce champ est mis à jour automatiquement à la création des StatusLogs",
+        help_text="Mis à jour par les étapes de l'instruction.",
+        null=True,
+        blank=True,
+    )
+    silence_rule = models.CharField(
+        "Règle du silence de l’administration",
+        help_text="Règle en vigueur uniquement. Mise à jour par les étapes de l'instruction.",
+        max_length=16,
+        choices=SilenceRule.choices,
+        null=True,
+        blank=True,
+    )
+    silence_deadline = models.DateField(
+        "Date à laquelle la règle du silence s’applique",
+        help_text="Délai en cours uniquement. Mis à jour par les étapes de l'instruction.",
         null=True,
         blank=True,
     )
@@ -356,18 +738,15 @@ class PetitionProject(MoulinetteHaieUrlMixin, models.Model):
             .first()
         )
 
-    @property
-    def refusal_deadline(self):
-        """Date after which silence means refusal, set by the latest switch to authorization.
+    def silence_rule_in(self, stage) -> SilenceRule | None:
+        """What the administration's silence means for this dossier in `stage`.
 
-        None when the dossier never switched.
+        None outside the régime unique, or for a stage without a silence rule.
         """
-        return (
-            self.status_history.filter(refusal_deadline__isnull=False)
-            .order_by("-created_at")
-            .values_list("refusal_deadline", flat=True)
-            .first()
-        )
+        rule = None
+        if self.is_regime_unique():
+            rule = SILENCE_RULE_BY_INSTRUCTION_STAGE.get(stage)
+        return rule
 
     @cached_property
     def latest_suspension(self):
@@ -409,12 +788,17 @@ class PetitionProject(MoulinetteHaieUrlMixin, models.Model):
                 )
                 return
 
-            if not self.is_dossier_submitted:
+            is_submission = not self.is_dossier_submitted
+            changed_outside = fetched_dossier["state"] != self.demarche_numerique_state
+
+            # The dépôt's instruction events mirror the state « Démarche numérique » already holds.
+            self.update_demarche_numerique_cache(fetched_dossier)
+
+            if is_submission:
                 self.record_submission(fetched_dossier)
-            elif fetched_dossier["state"] != self.demarche_numerique_state:
+            elif changed_outside:
                 self.schedule_outside_change_alert(fetched_dossier)
 
-            self.update_demarche_numerique_cache(fetched_dossier)
             self.save()
 
     def reload_with_lock(self):
@@ -444,7 +828,7 @@ class PetitionProject(MoulinetteHaieUrlMixin, models.Model):
             fetched_dossier["state"] == DOSSIER_STATES.en_instruction
             and self.stage == STAGES.to_be_processed
         ):
-            self.start_instruction_on_submission(submission_date)
+            self.start_instruction(submission_date=submission_date)
 
         log_dossier_submission_event(self)
         self.schedule_submission_alert(fetched_dossier)
@@ -492,23 +876,6 @@ class PetitionProject(MoulinetteHaieUrlMixin, models.Model):
         for simulation in simulations:
             simulation.moulinette_url = update_qs(simulation.moulinette_url, date_param)
         Simulation.objects.bulk_update(simulations, ["moulinette_url"])
-
-    def start_instruction_on_submission(self, submission_date: date):
-        """Move the project into instruction, as « Démarche numérique » did on dépôt."""
-        if self.is_regime_unique():
-            instruction_stage = STAGES.instruction_d
-            due_date = declaration_due_date(submission_date)
-        else:
-            instruction_stage = STAGES.instruction_h
-            due_date = None
-
-        StatusLog.objects.create(
-            petition_project=self,
-            type=LOG_TYPES.status_change,
-            stage=instruction_stage,
-            update_comment="Dépôt du dossier : passage automatique en instruction.",
-            due_date=due_date,
-        )
 
     def schedule_submission_alert(self, fetched_dossier: dict):
         """Queue the team alert announcing the dépôt, for after commit."""
@@ -662,19 +1029,6 @@ class PetitionProject(MoulinetteHaieUrlMixin, models.Model):
             and self.latest_access < self.latest_petitioner_msg
         )
         return has_unread_messages
-
-    def update_status(self, status_log):
-        """Update the project status when a new status log is created"""
-        if status_log.type == LOG_TYPES.status_change:
-            self.stage = status_log.stage
-            self.decision = status_log.decision
-        elif status_log.type == LOG_TYPES.suspension:
-            self.is_additional_information_requested = True
-        elif status_log.type == LOG_TYPES.resumption:
-            self.is_additional_information_requested = False
-
-        self.due_date = status_log.due_date
-        self.save()
 
     def get_available_regulations(self):
         return Regulation.objects.filter(
@@ -951,6 +1305,12 @@ class StatusLog(models.Model):
     )
     due_date = models.DateField(
         "Date de prochaine échéance",
+        null=True,
+        blank=True,
+    )
+    agreement_deadline = models.DateField(
+        "Date à laquelle le silence vaut accord",
+        help_text="Sans réponse de l’administration à cette date, l’accord tacite est acquis.",
         null=True,
         blank=True,
     )
