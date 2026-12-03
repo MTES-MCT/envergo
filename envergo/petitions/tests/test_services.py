@@ -1391,10 +1391,10 @@ class TestDeclarationReceiptMessage:
         )
         assert consultation_url in message
 
-    def test_receipt_names_the_prohibition_period_of_the_department(self):
+    def test_receipt_names_the_prohibition_period(self):
         message = self.render(self.make_project())
 
-        assert "sur les haies dans le département, du 18 mars au 31 août," in message
+        assert "sur les haies, du 18 mars au 31 août," in message
 
     def test_receipt_names_the_prohibition_period_of_the_area_covering_the_hedges(self):
         """An area overriding the period over the hedges to remove sets the receipt period."""
@@ -1429,10 +1429,8 @@ class TestDeclarationReceiptMessage:
             due_date=datetime.date(2027, 7, 1),
         )
 
-        assert (
-            "Vous pourrez commencer vos travaux à la fin de la période "
-            "d’interdiction du département, le 1 septembre 2027." in message
-        )
+        deferred_works = "Vous pourrez commencer vos travaux à la fin de la période d’interdiction, le 1 septembre 2027."
+        assert deferred_works in message
 
     def test_receipt_signs_with_the_guh_contacts_of_the_department(self):
         message = self.render(self.make_project())
