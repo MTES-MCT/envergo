@@ -1641,6 +1641,11 @@ class ConfigHaieArea(models.Model):
     def __str__(self):
         return self.map.name
 
+    @property
+    def prohibition_period(self):
+        """The area prohibition period, or None when the department one applies."""
+        return ProhibitionPeriod.from_range(self.prohibition_range)
+
     def clean(self):
         super().clean()
         try:
