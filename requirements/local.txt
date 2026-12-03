@@ -4,28 +4,28 @@
 #
 #    pip-compile --allow-unsafe local.in
 #
-amqp==5.4.1
+amqp==5.4.2
     # via
     #   -r base.txt
     #   kombu
-anyio==4.15.1
+anyio==4.16.0
     # via
     #   -r base.txt
     #   gql
 argon2-cffi==25.1.0
     # via -r base.txt
-argon2-cffi-bindings==26.1.0
+argon2-cffi-bindings==26.2.0
     # via
     #   -r base.txt
     #   argon2-cffi
-asgiref==3.12.1
+asgiref==3.13.0
     # via
     #   -r base.txt
     #   django
     #   django-allauth
 ast-serialize==0.13.1
     # via mypy
-astroid==4.3.4
+astroid==4.4.0
     # via pylint
 asttokens==3.0.2
     # via stack-data
@@ -33,17 +33,17 @@ attrs==26.1.0
     # via
     #   -r base.txt
     #   fiona
-billiard==4.3.1
+billiard==4.3.2
     # via
     #   -r base.txt
     #   celery
 black==26.10.1
     # via -r local.in
-boto3==1.43.117
+boto3==1.44.18
     # via
     #   -r base.txt
     #   django-storages
-botocore==1.43.117
+botocore==1.44.18
     # via
     #   -r base.txt
     #   boto3
@@ -56,11 +56,11 @@ build==1.6.1
     # via
     #   -r base.txt
     #   pip-tools
-celery==5.6.3
+celery==5.7.0
     # via
     #   -r base.txt
     #   django-health-check
-certifi==2026.10.19
+certifi==2026.11.20
     # via
     #   -r base.txt
     #   fiona
@@ -73,11 +73,11 @@ cffi==2.1.1
     #   weasyprint
 cfgv==3.5.0
     # via pre-commit
-charset-normalizer==3.5.2
+charset-normalizer==3.5.3
     # via
     #   -r base.txt
     #   requests
-click==8.5.0
+click==8.5.1
     # via
     #   -r base.txt
     #   black
@@ -106,7 +106,7 @@ cligj==0.7.2
     # via
     #   -r base.txt
     #   fiona
-coverage==7.16.2
+coverage==7.18.0
     # via
     #   -r local.in
     #   django-coverage-plugin
@@ -118,15 +118,15 @@ cssselect2==0.10.1
     #   weasyprint
 cvss==3.6
     # via -r base.txt
-dacite==1.9.2
+dacite==1.9.3
     # via -r base.txt
-decorator==5.3.1
+decorator==5.3.2
     # via ipdb
 dill==0.4.1
     # via pylint
 distlib==0.4.4
     # via virtualenv
-django==5.2.18
+django==5.2.20
     # via
     #   -r base.txt
     #   django-allauth
@@ -149,9 +149,9 @@ django==5.2.18
     #   django-stubs
     #   django-stubs-ext
     #   django-weasyprint
-django-allauth==65.20.1
+django-allauth==65.23.0
     # via -r base.txt
-django-anymail[sendinblue]==15.2
+django-anymail[sendinblue]==15.3
     # via -r base.txt
 django-appconf==1.2.0
     # via
@@ -159,7 +159,7 @@ django-appconf==1.2.0
     #   django-compressor
 django-braces==1.17.0
     # via -r base.txt
-django-compressor==4.6.0
+django-compressor==4.7.0
     # via -r base.txt
 django-coverage-plugin==3.2.2
     # via -r local.in
@@ -181,7 +181,7 @@ django-model-utils==5.0.0
     # via -r base.txt
 django-otp[qrcode]==1.7.5
     # via -r base.txt
-django-phonenumber-field[phonenumbers]==8.5.0
+django-phonenumber-field[phonenumbers]==9.0.0
     # via -r base.txt
 django-ratelimit==4.1.0
     # via -r base.txt
@@ -197,7 +197,7 @@ django-weasyprint==2.6.0
     # via -r base.txt
 djhtml==3.0.11
     # via -r local.in
-djlint==1.46.6
+djlint==1.54.3
     # via -r local.in
 dnspython==2.9.2
     # via
@@ -211,23 +211,23 @@ executing==2.3.0
     # via stack-data
 factory-boy==3.3.3
     # via -r local.in
-faker==40.43.0
+faker==40.69.0
     # via
     #   -r base.txt
     #   factory-boy
-filelock==4.2.4
+filelock==4.3.2
     # via
     #   python-discovery
     #   virtualenv
 fiona==1.10.1
     # via -r base.txt
-flake8==7.4.1
+flake8==7.5.0
     # via
     #   -r local.in
     #   flake8-isort
-flake8-isort==7.0.0
+flake8-isort==7.1.0
     # via -r local.in
-fonttools[woff]==4.68.0
+fonttools[woff]==4.69.1
     # via
     #   -r base.txt
     #   weasyprint
@@ -252,7 +252,7 @@ iniconfig==2.3.1
     # via pytest
 ipdb==0.13.13
     # via -r local.in
-ipython==9.17.1
+ipython==9.19.1
     # via ipdb
 ipython-pygments-lexers==1.1.1
     # via ipython
@@ -273,13 +273,13 @@ jsbeautifier==2.0.3
     #   djlint
 json5==0.17.3
     # via djlint
-kombu==5.6.2
+kombu==5.7.0
     # via
     #   -r base.txt
     #   celery
-librt==0.16.0
+librt==0.17.0
     # via mypy
-markdown==3.11.2
+markdown==3.11.4
     # via -r base.txt
 markupsafe==3.0.4
     # via werkzeug
@@ -289,30 +289,30 @@ mccabe==0.7.0
     # via
     #   flake8
     #   pylint
-multidict==7.1.0
+multidict==7.2.1
     # via
     #   -r base.txt
     #   yarl
-mypy==2.4.0
+mypy==2.4.1
     # via -r local.in
-mypy-extensions==1.1.0
+mypy-extensions==1.2.0
     # via
     #   black
     #   isort
+    #   librt
     #   mypy
-nodeenv==1.11.0
+nodeenv==1.12.0
     # via pre-commit
-numpy==2.5.4
+numpy==2.5.5
     # via
     #   -r base.txt
     #   scipy
     #   shapely
-packaging==26.3
+packaging==26.4
     # via
     #   -r base.txt
     #   black
     #   build
-    #   kombu
     #   pytest
     #   virtualenv
     #   wheel
@@ -325,7 +325,7 @@ pathspec==1.1.1
     #   mypy
 pexpect==4.9.0
     # via ipython
-phonenumbers==9.0.41
+phonenumbers==9.0.44
     # via
     #   -r base.txt
     #   django-phonenumber-field
@@ -333,9 +333,9 @@ pillow==13.0.0
     # via
     #   -r base.txt
     #   weasyprint
-pip-tools==7.6.2
+pip-tools==7.7.0
     # via -r base.txt
-platformdirs==4.13.5
+platformdirs==4.14.9
     # via
     #   black
     #   pylint
@@ -355,9 +355,9 @@ propcache==0.5.4
     #   yarl
 psutil==7.2.2
     # via ipython
-psycopg[binary]==3.3.6
+psycopg[binary]==3.3.9
     # via -r base.txt
-psycopg-binary==3.3.6
+psycopg-binary==3.3.9
     # via
     #   -r base.txt
     #   psycopg
@@ -367,7 +367,7 @@ pure-eval==0.2.4
     # via stack-data
 pycodestyle==2.15.0
     # via flake8
-pycparser==3.11
+pycparser==3.12
     # via
     #   -r base.txt
     #   cffi
@@ -375,14 +375,14 @@ pydyf==0.13.0
     # via
     #   -r base.txt
     #   weasyprint
-pyflakes==4.0.3
+pyflakes==4.1.0
     # via flake8
 pygments==2.21.0
     # via
     #   ipython
     #   ipython-pygments-lexers
     #   pytest
-pylint==4.1.3
+pylint==4.1.5
     # via
     #   pylint-django
     #   pylint-plugin-utils
@@ -390,7 +390,7 @@ pylint-django==2.8.0
     # via -r local.in
 pylint-plugin-utils==0.9.0
     # via pylint-django
-pyphen==0.18.1
+pyphen==0.19.0
     # via
     #   -r base.txt
     #   weasyprint
@@ -401,7 +401,7 @@ pyproject-hooks==1.3.3
     #   -r base.txt
     #   build
     #   pip-tools
-pytest==9.1.1
+pytest==9.2.0
     # via
     #   -r local.in
     #   pytest-django
@@ -415,11 +415,11 @@ python-dateutil==2.9.0.post0
     #   -r base.txt
     #   botocore
     #   celery
-python-discovery==1.6.4
+python-discovery==1.9.9
     # via virtualenv
 python-magic==0.4.27
     # via -r base.txt
-python-slugify==9.1.3
+python-slugify==9.2.0
     # via -r base.txt
 python-stdnum==2.2
     # via
@@ -427,9 +427,9 @@ python-stdnum==2.2
     #   django-localflavor
 pytokens==0.4.1
     # via black
-pytz==2026.5
+pytz==2026.6
     # via -r base.txt
-pyyaml==6.0.3
+pyyaml==6.0.4
     # via
     #   djlint
     #   pre-commit
@@ -441,12 +441,12 @@ rcssmin==1.3.0
     # via
     #   -r base.txt
     #   django-compressor
-redis==8.1.0
+redis==8.2.0
     # via
     #   -r base.txt
     #   django-health-check
     #   django-redis
-regex==2026.9.29
+regex==2026.12.2
     # via djlint
 requests==2.34.2
     # via
@@ -471,7 +471,7 @@ six==1.17.0
     # via
     #   -r base.txt
     #   python-dateutil
-sqlparse==0.6.0
+sqlparse==0.6.1
     # via
     #   -r base.txt
     #   django
@@ -497,7 +497,7 @@ tinyhtml5==2.1.0
     # via
     #   -r base.txt
     #   weasyprint
-tomlkit==0.15.2
+tomlkit==0.15.3
     # via pylint
 tqdm==4.70.1
     # via -r base.txt
@@ -505,7 +505,7 @@ traitlets==5.16.1
     # via
     #   ipython
     #   matplotlib-inline
-types-pyyaml==6.0.12.20260906
+types-pyyaml==6.0.12.20261122
     # via django-stubs
 typing-extensions==4.16.0
     # via
@@ -518,11 +518,7 @@ typing-extensions==4.16.0
     #   djlint
     #   mypy
     #   psycopg
-tzdata==2026.5
-    # via
-    #   -r base.txt
-    #   kombu
-tzlocal==5.4.4
+tzlocal==5.4.5
     # via
     #   -r base.txt
     #   celery
@@ -538,11 +534,11 @@ vine==5.1.0
     #   amqp
     #   celery
     #   kombu
-virtualenv==21.15.9
+virtualenv==21.15.14
     # via pre-commit
-watchdog==6.0.0
+watchdog==7.1.1
     # via -r local.in
-wcwidth==0.9.3
+wcwidth==0.9.5
     # via
     #   -r base.txt
     #   prompt-toolkit
