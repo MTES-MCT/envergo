@@ -62,7 +62,7 @@ class RuntimeLibrary:
 # Programs and C libraries that no package manager lists, so the inventory cannot
 # find them on its own. This list is maintained by hand. Each entry reads the
 # running version, and OSV matches it by repository and release tag. Pillow
-# reports the libraries it was compiled against.
+# reports the libraries its wheel bundles.
 RUNTIME_LIBRARIES = [
     RuntimeLibrary(
         "https://github.com/python/cpython",
@@ -104,7 +104,7 @@ RUNTIME_LIBRARIES = [
         "https://github.com/harfbuzz/harfbuzz",
         lambda: features.version("harfbuzz"),
     ),
-    # WeasyPrint loads the system copies through Pango.
+    # WeasyPrint loads the system copies, separate from those Pillow bundles.
     RuntimeLibrary(
         "https://github.com/freetype/freetype",
         lambda: read_system_freetype_version(),
@@ -134,8 +134,8 @@ UNMONITORED_COMPONENTS = [
         "aucune source de vulnérabilités ne le couvre",
     ),
     UnmonitoredComponent(
-        "zlib système, utilisée par Pillow",
-        "OSV n'a pas de données sur cette bibliothèque",
+        "libtiff, libwebp, Little CMS, libavif et zlib-ng, embarqués par Pillow",
+        "OSV n'a pas de données sur ces bibliothèques",
     ),
     UnmonitoredComponent(
         "Pango, GLib et fontconfig, chargés par WeasyPrint",

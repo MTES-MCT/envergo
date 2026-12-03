@@ -647,30 +647,19 @@ Heroku ne fournit pas GDAL au-delà de 3.12. `GEO_ARCHIVES_URL` fait donc
 télécharger les archives depuis les releases de notre fork du buildpack. Son
 README explique comment y ajouter une version.
 
-`PIP_NO_BINARY=fiona` fait compiler fiona contre ce GDAL.
-
-## Compilation de Pillow sur Scalingo
-
-La wheel de Pillow embarque ses propres copies de libjpeg, FreeType, HarfBuzz…
-Ubuntu ne corrige pas ces copies. Pillow est donc compilé contre les
-bibliothèques d'Ubuntu, via `PIP_NO_BINARY`. L'`Aptfile` fournit les en-têtes
-nécessaires.
-
-## Réglages des buildpacks sur Scalingo
-
-Le fichier `buildpacks.env` déclare les réglages des buildpacks. Après chaque
-modification de ce fichier, les appliquer sur Scalingo :
-
-```
-$ grep -v '^#' buildpacks.env | xargs -d '\n' scalingo --app envergo env-set
-```
-
-Le buildpack Python garde fiona et Pillow compilés dans son cache de build. Il
-ne les recompile pas quand les réglages changent. Vider ce cache avant de
-déployer :
+`PIP_NO_BINARY=fiona` fait compiler fiona contre ce GDAL. Le buildpack Python
+garde fiona dans son cache de build : après un changement de version de GDAL,
+vider ce cache avant de déployer.
 
 ```
 $ scalingo --app envergo deployment-delete-cache
+```
+
+Les versions attendues sont déclarées dans le fichier `buildpacks.env`. Après
+chaque modification de ce fichier, appliquer les versions sur Scalingo :
+
+```
+$ scalingo --app envergo env-set $(grep -v '^#' buildpacks.env)
 ```
 
 ## Faire un dump de la base de prod
