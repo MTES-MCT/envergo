@@ -965,6 +965,7 @@ div.leaflet-container {
       padding: 1em;
       height: 5em;
       overflow: visible;
+      max-width: 50em;
     }
 
     #map {
@@ -1021,8 +1022,9 @@ div.leaflet-container {
   }
 
   .leaflet-controls-full-screen-toggle {
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
+    padding: 0;
     border: 2px solid rgb(0 0 0 / 20%);
     background-clip: padding-box;
     background-color: #fff;
