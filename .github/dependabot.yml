@@ -18,6 +18,10 @@ updates:
       default-days: 7
       semver-major-days: 60
       semver-minor-days: 30
+    ignore:
+      # Broken CSS source maps, see package.json.
+      - dependency-name: "dropzone"
+        versions: ["6.3.1", "6.3.2", "6.3.3", "6.3.4", "6.3.5"]
 
   # Update python eggs
   - package-ecosystem: "pip"
