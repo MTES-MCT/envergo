@@ -24,7 +24,7 @@ class Command(BaseCommand):
 
         urgent_vulnerabilities = [v for v in new_vulnerabilities if v.needs_alert]
         if urgent_vulnerabilities:
-            open_count = Vulnerability.objects.count()
+            open_count = Vulnerability.objects.open().count()
             message = build_alert_message(urgent_vulnerabilities, open_count)
             tchap.send(settings.TCHAP_ROOM_ID_SECURITY, message)
 

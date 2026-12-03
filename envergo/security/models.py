@@ -57,6 +57,26 @@ OPEN_DAYS_AGING = 3
 OPEN_DAYS_OVERDUE = 7
 
 
+DISMISSAL_FIELDS = [
+    "dismissal_reason",
+    "dismissal_justification",
+    "dismissed_by",
+    "dismissed_at",
+]
+
+
+class VulnerabilityQuerySet(models.QuerySet):
+    """Vulnerabilities, split by whether a review dismissed them."""
+
+    def open(self):
+        """Keep the vulnerabilities still waiting for a fix or a review."""
+        return self.filter(dismissed_at__isnull=True)
+
+    def dismissed(self):
+        """Keep the vulnerabilities a review found need no fix."""
+        return self.filter(dismissed_at__isnull=False)
+
+
 class Vulnerability(models.Model):
     """A known flaw currently affecting a library at the version we run."""
 
@@ -87,6 +107,8 @@ class Vulnerability(models.Model):
         related_name="+",
     )
     dismissed_at = models.DateTimeField(_("Dismissed at"), null=True, blank=True)
+
+    objects = VulnerabilityQuerySet.as_manager()
 
     class Meta:
         verbose_name = _("Vulnerability")
@@ -133,14 +155,15 @@ class Vulnerability(models.Model):
         self.dismissal_justification = justification
         self.dismissed_by = user
         self.dismissed_at = timezone.now()
-        self.save(
-            update_fields=[
-                "dismissal_reason",
-                "dismissal_justification",
-                "dismissed_by",
-                "dismissed_at",
-            ]
-        )
+        self.save(update_fields=DISMISSAL_FIELDS)
+
+    def reopen(self):
+        """Cancel a dismissal, so the vulnerability waits for a fix again."""
+        self.dismissal_reason = ""
+        self.dismissal_justification = ""
+        self.dismissed_by = None
+        self.dismissed_at = None
+        self.save(update_fields=DISMISSAL_FIELDS)
 
     @property
     def needs_alert(self):

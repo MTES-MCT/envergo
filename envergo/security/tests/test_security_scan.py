@@ -99,3 +99,17 @@ def test_dismissal_lasts_until_the_version_changes():
     upgraded_component = replace(COMPONENT, version="1.1.0")
     run_scan([KNOWN_FLAW], component=upgraded_component)
     assert not Vulnerability.objects.get().is_dismissed
+
+
+def test_alert_counts_only_open_vulnerabilities():
+    """Dismissed vulnerabilities are left out of the alert's open total."""
+    run_scan([LOW_FLAW])
+    Vulnerability.objects.get().dismiss(
+        DismissalReason.RISK_ACCEPTED, "No fix.", UserFactory()
+    )
+
+    with patch("envergo.utils.tchap.send") as send:
+        run_scan([LOW_FLAW, HIGH_FLAW])
+
+    _room_id, message = send.call_args.args
+    assert "Vulnérabilités ouvertes au total : 1" in message
