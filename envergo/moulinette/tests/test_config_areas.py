@@ -13,7 +13,6 @@ from envergo.moulinette.tests.factories import (
     DCConfigHaieFactory,
 )
 
-
 pytestmark = pytest.mark.django_db
 
 DEPARTMENT_RANGE = DateRange(date(2027, 3, 1), date(2027, 8, 1))

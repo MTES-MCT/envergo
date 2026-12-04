@@ -1,7 +1,6 @@
 import factory
-from factory.django import DjangoModelFactory
-
 from django.contrib.gis.geos import MultiPolygon, Polygon
+from factory.django import DjangoModelFactory
 
 from envergo.demarchenumerique.tests.factories import DemarcheConfigFactory
 from envergo.geodata.constants import EPSG_WGS84

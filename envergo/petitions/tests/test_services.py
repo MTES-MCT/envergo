@@ -1433,8 +1433,8 @@ class TestDeclarationReceiptMessage:
             due_date=datetime.date(2027, 7, 1),
         )
 
-        deferred_works = "Vous pourrez commencer vos travaux à la fin de la période d’interdiction, le 1 septembre 2027."
-        assert deferred_works in message
+        deferral = "Vous pourrez commencer vos travaux à la fin de la période d’interdiction, le 1 septembre 2027."
+        assert deferral in message
 
     def test_receipt_signs_with_the_guh_contacts_of_the_department(self):
         message = self.render(self.make_project())

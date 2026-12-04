@@ -442,7 +442,6 @@ def attestation_non_opposition_html(petition_project, agreement_date):
     `agreement_date` is the day silence became agreement. The attestation is dated
     that day, and works may start then, or once the prohibition period ends.
     """
-    config = petition_project.config
     hedge_data = petition_project.hedge_data
 
     prohibition_period = petition_project.prohibition_period
