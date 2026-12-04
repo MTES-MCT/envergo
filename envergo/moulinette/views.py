@@ -1091,12 +1091,23 @@ class ConfigHaieSettingsView(ConfigHaieBaseView, DetailView):
         )
         context["zones_sensibles_ep_maps"] = zones_sensibles_ep_maps
 
+        config_areas = list(
+            self.object.areas.select_related("map")
+            .defer("map__geometry")
+            .order_by("id")
+        )
+        context["config_areas"] = config_areas
+        context["prohibition_period_areas"] = [
+            area for area in config_areas if area.prohibition_period
+        ]
+
         context["has_maps"] = any(
             (
                 grouped_criteria_by_regulation,
                 density_maps,
                 zonage_maps,
                 zones_sensibles_ep_maps,
+                config_areas,
             )
         )
 

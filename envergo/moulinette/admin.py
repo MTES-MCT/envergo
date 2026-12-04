@@ -14,6 +14,7 @@ from envergo.moulinette.models import (
     ActionToTake,
     ConfigAmenagement,
     ConfigHaie,
+    ConfigHaieArea,
     Criterion,
     MoulinetteTemplate,
     Perimeter,
@@ -504,9 +505,38 @@ class ConfigHaieAdminForm(OverlapValidationFormMixin, forms.ModelForm):
                 )
 
 
+class ConfigHaieAreaForm(forms.ModelForm):
+    """An area row: its map and the settings it overrides."""
+
+    class Meta:
+        model = ConfigHaieArea
+        fields = ["map", "prohibition_range"]
+        widgets = {"prohibition_range": AdminDateRangeWidget}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Labelling the selected map must not load its geometry
+        self.fields["map"].queryset = self.fields["map"].queryset.defer("geometry")
+
+
+class ConfigHaieAreaInline(admin.TabularInline):
+    """The areas overriding the department settings of a haie config."""
+
+    model = ConfigHaieArea
+    form = ConfigHaieAreaForm
+    autocomplete_fields = ["map"]
+    extra = 0
+
+    def get_queryset(self, request):
+        """Each row's title shows its map name, so join the map without its geometry."""
+        qs = super().get_queryset(request)
+        return qs.select_related("map").defer("map__geometry")
+
+
 @admin.register(ConfigHaie)
 class ConfigHaieAdmin(admin.ModelAdmin):
     form = ConfigHaieAdminForm
+    inlines = [ConfigHaieAreaInline]
     list_display = ["department", "is_activated", "single_procedure", "validity_column"]
     list_filter = ["is_activated", "single_procedure", DepartmentsListFilter]
     fieldsets = [
