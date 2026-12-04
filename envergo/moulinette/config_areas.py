@@ -21,34 +21,27 @@ class HedgeSettings:
     def value_by_hedge(self, setting):
         """Map each hedge id to its value of `setting`, from its area or the department.
 
-        `setting` is a field name shared by the config and its areas.
+        `setting` is a field name shared by the config and its areas. Overlapping
+        areas are a data error. It is reported and the lowest id wins.
         """
         department_value = getattr(self.config, setting)
 
         values = {}
         for hedge in self.hedges:
-            area = self.overriding_area(hedge.id, setting)
-            if area:
-                values[hedge.id] = getattr(area, setting)
+            covering_areas = self.covering_areas_by_hedge.get(hedge.id, [])
+            setting_areas = [
+                area for area in covering_areas if getattr(area, setting) is not None
+            ]
+
+            if len(setting_areas) > 1:
+                self.report_overlap(hedge.id, setting, setting_areas)
+
+            if setting_areas:
+                values[hedge.id] = getattr(setting_areas[0], setting)
             else:
                 values[hedge.id] = department_value
 
         return values
-
-    def overriding_area(self, hedge_id, setting):
-        """The covering area that fills `setting` in for this hedge, or None.
-
-        Overlapping areas are a data error. It is reported and the lowest id wins.
-        """
-        covering_areas = self.covering_areas_by_hedge.get(hedge_id, [])
-        setting_areas = [
-            area for area in covering_areas if getattr(area, setting) is not None
-        ]
-
-        if len(setting_areas) > 1:
-            self.report_overlap(hedge_id, setting, setting_areas)
-
-        return setting_areas[0] if setting_areas else None
 
     def report_overlap(self, hedge_id, setting, areas):
         """Log areas that set the same setting over one hedge, which Sentry receives."""
@@ -78,10 +71,7 @@ class HedgeSettings:
         area_map_ids = [area.map_id for area in areas]
         map_ids_by_hedge = Zone.objects.find_covering_maps(centroids, area_map_ids)
 
-        covering_areas_by_hedge = {}
-        for hedge_id, map_ids in map_ids_by_hedge.items():
-            covering_areas_by_hedge[hedge_id] = [
-                area for area in areas if area.map_id in map_ids
-            ]
-
-        return covering_areas_by_hedge
+        return {
+            hedge_id: [area for area in areas if area.map_id in map_ids]
+            for hedge_id, map_ids in map_ids_by_hedge.items()
+        }
