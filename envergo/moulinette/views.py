@@ -488,7 +488,6 @@ class MoulinetteForm(MoulinetteMixin, FormView):
         context["matomo_custom_url"] = update_url_with_matomo_params(
             full_matomo_url, self.request
         )
-        context["crisp_url_page"] = self.request.build_absolute_uri()
 
         return context
 
