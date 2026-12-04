@@ -1394,6 +1394,7 @@ class ConfigHaie(ConfigBase):
         "Période d’interdiction de destruction de haies",
         null=True,
         blank=True,
+        validators=[validate_prohibition_range],
     )
 
     guh_structure = models.CharField(
@@ -1452,13 +1453,6 @@ class ConfigHaie(ConfigBase):
         null=True,
         blank=True,
     )
-
-    def clean(self):
-        super().clean()
-        try:
-            validate_prohibition_range(self.prohibition_range)
-        except ValidationError as error:
-            raise ValidationError({"prohibition_range": error.messages})
 
     class Meta(ConfigBase.Meta):
         verbose_name = "Config haie"
@@ -1622,6 +1616,7 @@ class ConfigHaieArea(models.Model):
         help_text="Laisser vide pour appliquer la période du département.",
         null=True,
         blank=True,
+        validators=[validate_prohibition_range],
     )
 
     class Meta:
@@ -1645,13 +1640,6 @@ class ConfigHaieArea(models.Model):
     def prohibition_period(self):
         """The area prohibition period, or None when the department one applies."""
         return ProhibitionPeriod.from_range(self.prohibition_range)
-
-    def clean(self):
-        super().clean()
-        try:
-            validate_prohibition_range(self.prohibition_range)
-        except ValidationError as error:
-            raise ValidationError({"prohibition_range": error.messages})
 
 
 TEMPLATE_KEYS = [

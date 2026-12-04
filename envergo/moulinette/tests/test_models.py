@@ -163,7 +163,7 @@ class TestConfigHaieProhibitionDates:
                 is_activated=True,
                 prohibition_range=DateRange(date(2027, 4, 2), date(2028, 4, 2)),
             )
-            config_haie.clean()
+            config_haie.clean_fields()
         assert exc_info.value.messages == [
             "Merci de renseigner deux dates de la même année."
         ]
@@ -183,7 +183,7 @@ class TestConfigHaieProhibitionDates:
                 is_activated=True,
                 prohibition_range=DateRange(start, end),
             )
-            config_haie.clean()
+            config_haie.clean_fields()
         assert exc_info.value.messages == [
             "La date de fin doit être postérieure à la date de début."
         ]
@@ -197,7 +197,7 @@ class TestConfigHaieProhibitionDates:
                 is_activated=True,
                 prohibition_range=DateRange(start, end),
             )
-            config_haie.clean()
+            config_haie.clean_fields()
         assert exc_info.value.messages == [
             "La période d’interdiction doit durer au moins 21 semaines consécutives."
         ]
@@ -210,7 +210,7 @@ class TestConfigHaieProhibitionDates:
             is_activated=True,
             prohibition_range=DateRange(start, end),
         )
-        config_haie.clean()
+        config_haie.clean_fields()
 
 
 def test_config_area_rejects_an_invalid_prohibition_range():
@@ -220,13 +220,11 @@ def test_config_area_rejects_an_invalid_prohibition_range():
     )
 
     with pytest.raises(ValidationError) as exc_info:
-        area.clean()
+        area.clean_fields()
 
-    assert exc_info.value.message_dict == {
-        "prohibition_range": [
-            "La date de fin doit être postérieure à la date de début."
-        ]
-    }
+    assert exc_info.value.message_dict["prohibition_range"] == [
+        "La date de fin doit être postérieure à la date de début."
+    ]
 
 
 def test_regulation_with_map_factory_can_create_a_location_centric_map(
