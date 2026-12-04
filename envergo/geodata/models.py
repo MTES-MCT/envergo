@@ -446,12 +446,8 @@ class ZoneManager(models.Manager):
             WITH centroids(point_id, geom) AS (VALUES {values_sql})
             SELECT c.point_id, z.map_id
             FROM centroids c
-            JOIN LATERAL (
-                SELECT zz.map_id
-                FROM geodata_zone zz
-                WHERE zz.map_id = ANY(%s)
-                AND ST_Covers(zz.geometry, c.geom)
-            ) z ON TRUE
+            JOIN geodata_zone z
+                ON z.map_id = ANY(%s) AND ST_Covers(z.geometry, c.geom)
         """
 
         with connection.cursor() as cursor:
