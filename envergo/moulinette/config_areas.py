@@ -3,7 +3,6 @@ import logging
 from django.utils.functional import cached_property
 
 from envergo.geodata.models import Zone
-from envergo.moulinette.prohibition_period import ProhibitionPeriod
 
 logger = logging.getLogger(__name__)
 
@@ -18,22 +17,6 @@ class HedgeSettings:
     def __init__(self, config, hedges):
         self.config = config
         self.hedges = hedges
-
-    @property
-    def prohibition_period(self):
-        """The date range where destroying hedges is forbidden.
-
-        The period covering every hedge's period, or the department's without hedges.
-        """
-        if not self.hedges:
-            return ProhibitionPeriod.from_range(self.config.prohibition_range)
-
-        ranges = self.value_by_hedge("prohibition_range").values()
-        periods = [
-            ProhibitionPeriod.from_range(prohibition_range)
-            for prohibition_range in ranges
-        ]
-        return ProhibitionPeriod.covering(periods)
 
     def value_by_hedge(self, setting):
         """Map each hedge id to its value of `setting`, from its area or the department.

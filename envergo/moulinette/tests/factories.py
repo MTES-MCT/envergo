@@ -23,6 +23,9 @@ AROUND_DEFAULT_HEDGE = MultiPolygon(
     srid=EPSG_WGS84,
 )
 
+# A hedge in Vienne, outside AROUND_DEFAULT_HEDGE.
+OUTSIDE_DEFAULT_AREA = [{"lat": 47.0, "lng": 0.5}, {"lat": 47.001, "lng": 0.501}]
+
 
 class ConfigAmenagementFactory(DjangoModelFactory):
     class Meta:

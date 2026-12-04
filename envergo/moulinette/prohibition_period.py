@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.db.models import CheckConstraint, Q
 from django.template.defaultfilters import date as date_format
 
+from envergo.moulinette.config_areas import HedgeSettings
+
 MINIMUM_PROHIBITION_LENGTH = timedelta(weeks=21)
 
 
@@ -95,6 +97,20 @@ class ProhibitionPeriod:
         latest_end = max(ends, key=calendar_day)
 
         return cls(earliest_start, latest_end)
+
+    @classmethod
+    def for_hedges(cls, config, hedges):
+        """The date range where destroying hedges is forbidden.
+
+        The period covering every hedge's period, or the department's without hedges.
+        """
+        if not hedges:
+            return cls.from_range(config.prohibition_range)
+
+        hedge_settings = HedgeSettings(config, hedges)
+        ranges = hedge_settings.value_by_hedge("prohibition_range").values()
+        periods = [cls.from_range(prohibition_range) for prohibition_range in ranges]
+        return cls.covering(periods)
 
     @property
     def display(self) -> str:
