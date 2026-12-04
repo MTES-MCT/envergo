@@ -146,11 +146,7 @@ class Vulnerability(models.Model):
         return self.dismissed_at is not None
 
     def dismiss(self, reason, justification, user):
-        """Record a review that found no fix needed. Raises on a blank justification."""
-        justification = justification.strip()
-        if not justification:
-            raise ValueError("A dismissal needs a justification.")
-
+        """Record a review that found no fix needed."""
         self.dismissal_reason = reason
         self.dismissal_justification = justification
         self.dismissed_by = user
