@@ -404,6 +404,11 @@ def declaration_receipt_message(petition_project, received_on, due_date):
     config = petition_project.config
     hedge_data = petition_project.hedge_data
 
+    prohibition_period = petition_project.prohibition_period
+    first_allowed_work_date = None
+    if prohibition_period:
+        first_allowed_work_date = prohibition_period.first_allowed_work_date(due_date)
+
     base_url = get_base_url(settings.ENVERGO_HAIE_DOMAIN)
     consultation_path = reverse(
         "petition_project",
@@ -423,8 +428,8 @@ def declaration_receipt_message(petition_project, received_on, due_date):
             "hedges_to_remove": hedge_data.hedges_to_remove(),
             "hedges_to_plant": hedge_data.hedges_to_plant(),
             "hedge_types": petition_project.hedge_types,
-            "prohibition_range_display": config.prohibition_range_display,
-            "first_allowed_work_date": config.first_allowed_work_date(due_date),
+            "prohibition_period": prohibition_period,
+            "first_allowed_work_date": first_allowed_work_date,
             "config": config,
             "faq_url": settings.HAIE_FAQ_URLS["SERVICE_USERS"],
         },
@@ -437,9 +442,15 @@ def attestation_non_opposition_html(petition_project, agreement_date):
     `agreement_date` is the day silence became agreement. The attestation is dated
     that day, and works may start then, or once the prohibition period ends.
     """
-    config = petition_project.config
     hedge_data = petition_project.hedge_data
-    work_start_date = config.first_allowed_work_date(agreement_date) or agreement_date
+
+    prohibition_period = petition_project.prohibition_period
+    work_start_date = agreement_date
+    if prohibition_period:
+        first_allowed_work_date = prohibition_period.first_allowed_work_date(
+            agreement_date
+        )
+        work_start_date = first_allowed_work_date or agreement_date
 
     return render_to_string(
         "haie/petitions/attestation_non_opposition.html",
@@ -452,7 +463,7 @@ def attestation_non_opposition_html(petition_project, agreement_date):
             "hedges_to_remove": hedge_data.hedges_to_remove(),
             "hedges_to_plant": hedge_data.hedges_to_plant(),
             "hedge_types": petition_project.hedge_types,
-            "prohibition_range_display": config.prohibition_range_display,
+            "prohibition_period": prohibition_period,
             "signed_on": agreement_date,
         },
     )

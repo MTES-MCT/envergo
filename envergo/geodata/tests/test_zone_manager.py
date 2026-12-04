@@ -39,6 +39,14 @@ def make_zonage_map(zones, dept_code="44"):
     return created
 
 
+def make_config_area_map(*polygons):
+    """Create a config area Map with one zone per polygon."""
+    area_map = MapFactory(map_type=MAP_TYPES.config_area, zones=[])
+    for polygon in polygons:
+        ZoneFactory(map=area_map, geometry=MultiPolygon([polygon]))
+    return area_map
+
+
 class TestFindCovering:
     """Tests for Zone.objects.find_covering()."""
 
@@ -114,6 +122,77 @@ class TestFindCovering:
         result = Zone.objects.find_covering(
             {"p1": POINT_IN_A}, MAP_TYPES.zone_sensible_ep, "44"
         )
+        assert result == {}
+
+
+class TestFindCoveringMaps:
+    """Tests for Zone.objects.find_covering_maps()."""
+
+    def test_point_covered_by_two_maps_lists_both(self):
+        """Overlapping maps all cover the point, not only the first found."""
+        first_map = make_config_area_map(ZONE_A_POLY)
+        second_map = make_config_area_map(ZONE_A_POLY)
+
+        result = Zone.objects.find_covering_maps(
+            {"p1": POINT_IN_A}, [first_map.id, second_map.id]
+        )
+
+        assert result == {"p1": {first_map.id, second_map.id}}
+
+    def test_each_point_gets_its_own_maps(self):
+        """A map only covers the points inside its zones."""
+        map_a = make_config_area_map(ZONE_A_POLY)
+        map_b = make_config_area_map(ZONE_B_POLY)
+
+        result = Zone.objects.find_covering_maps(
+            {"p1": POINT_IN_A, "p2": POINT_IN_B}, [map_a.id, map_b.id]
+        )
+
+        assert result == {"p1": {map_a.id}, "p2": {map_b.id}}
+
+    def test_point_outside_all_maps_is_absent(self):
+        """A point no map covers does not appear in the result."""
+        area_map = make_config_area_map(ZONE_A_POLY)
+
+        result = Zone.objects.find_covering_maps(
+            {"inside": POINT_IN_A, "outside": POINT_OUTSIDE}, [area_map.id]
+        )
+
+        assert result == {"inside": {area_map.id}}
+
+    def test_maps_not_requested_are_ignored(self):
+        """Only the given maps count, whatever else covers the point."""
+        requested_map = make_config_area_map(ZONE_B_POLY)
+        make_config_area_map(ZONE_A_POLY)
+
+        result = Zone.objects.find_covering_maps({"p1": POINT_IN_A}, [requested_map.id])
+
+        assert result == {}
+
+    def test_map_covering_a_point_twice_is_listed_once(self):
+        """Overlapping zones inside one map still name that map once."""
+        area_map = make_config_area_map(ZONE_A_POLY, ZONE_A_POLY)
+
+        result = Zone.objects.find_covering_maps({"p1": POINT_IN_A}, [area_map.id])
+
+        assert result == {"p1": {area_map.id}}
+
+    def test_no_centroids_skips_the_query(self, django_assert_num_queries):
+        """A project without hedges costs no database round trip."""
+        area_map = make_config_area_map(ZONE_A_POLY)
+
+        with django_assert_num_queries(0):
+            result = Zone.objects.find_covering_maps({}, [area_map.id])
+
+        assert result == {}
+
+    def test_no_maps_skips_the_query(self, django_assert_num_queries):
+        """A config without areas costs no database round trip."""
+        make_config_area_map(ZONE_A_POLY)
+
+        with django_assert_num_queries(0):
+            result = Zone.objects.find_covering_maps({"p1": POINT_IN_A}, [])
+
         assert result == {}
 
 

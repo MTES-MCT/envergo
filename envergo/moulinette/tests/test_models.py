@@ -19,6 +19,7 @@ from envergo.moulinette.models import (
 )
 from envergo.moulinette.tests.factories import (
     ConfigAmenagementFactory,
+    ConfigHaieAreaFactory,
     CriterionFactory,
     DCConfigHaieFactory,
     PerimeterFactory,
@@ -167,6 +168,26 @@ class TestConfigHaieProhibitionDates:
             "Merci de renseigner deux dates de la même année."
         ]
 
+    @pytest.mark.parametrize(
+        "start,end",
+        (
+            pytest.param(date(2027, 4, 2), date(2027, 4, 2), id="equal_dates"),
+            pytest.param(date(2027, 9, 1), date(2027, 3, 1), id="reversed_dates"),
+        ),
+    )
+    def test_end_must_follow_start(self, loire_atlantique_department, start, end):
+        """Equal or reversed dates describe no period at all."""
+        with pytest.raises(ValidationError) as exc_info:
+            config_haie = ConfigHaie(
+                department=loire_atlantique_department,
+                is_activated=True,
+                prohibition_range=DateRange(start, end),
+            )
+            config_haie.clean()
+        assert exc_info.value.messages == [
+            "La date de fin doit être postérieure à la date de début."
+        ]
+
     def test_range_must_be_at_least_21_weeks(self, loire_atlantique_department):
         with pytest.raises(ValidationError) as exc_info:
             start = date(2027, 3, 15)
@@ -191,99 +212,21 @@ class TestConfigHaieProhibitionDates:
         )
         config_haie.clean()
 
-    @pytest.mark.parametrize(
-        "stored_range,tested_date,expected_result",
-        (
-            pytest.param(
-                DateRange(date(2026, 3, 1), date(2026, 6, 1)),
-                date(2026, 4, 1),
-                True,
-                id="tested_date_in_same_year",
-            ),
-            pytest.param(
-                DateRange(date(2025, 3, 1), date(2025, 6, 1)),
-                date(2026, 4, 1),
-                True,
-                id="tested_date_in_another_year",
-            ),
-            pytest.param(
-                DateRange(date(2025, 3, 1), date(2025, 6, 1)),
-                date(2026, 3, 1),
-                True,
-                id="tested_date_equals_start_date",
-            ),
-            pytest.param(
-                DateRange(date(2025, 3, 1), date(2025, 6, 1)),
-                date(2026, 6, 1),
-                False,
-                id="tested_date_equals_end_date",
-            ),
-            pytest.param(
-                DateRange(date(2026, 3, 1), date(2026, 6, 1)),
-                date(2026, 9, 1),
-                False,
-                id="tested_date_out_of_prohib_range",
-            ),
-            pytest.param(
-                None,
-                date(2026, 4, 1),
-                None,
-                id="null_stored_dates_yield_none",
-            ),
-        ),
-    )
-    def test_confighaie_check_if_date_is_prohibited(
-        self, stored_range, tested_date, expected_result
-    ):
-        confhaie: ConfigHaie = DCConfigHaieFactory(
-            prohibition_range=stored_range,
-        )
-        assert confhaie.is_date_in_prohibition_range(tested_date) == expected_result
 
-    def test_prohibition_range_display(self):
-        confighaie = ConfigHaie(
-            prohibition_range=DateRange(date(2027, 3, 18), date(2027, 9, 1))
-        )
-        assert confighaie.prohibition_range_display == "du 18 mars au 31 août"
-
-    @pytest.mark.parametrize(
-        "stored_range,blocked_date,expected_result",
-        (
-            pytest.param(
-                DateRange(date(2027, 3, 18), date(2027, 9, 1)),
-                date(2026, 7, 1),
-                date(2026, 9, 1),
-                id="prohibited_date_yields_first_allowed_day_of_its_own_year",
-            ),
-            pytest.param(
-                DateRange(date(2027, 3, 18), date(2027, 9, 1)),
-                date(2026, 10, 1),
-                None,
-                id="allowed_date_yields_none",
-            ),
-            pytest.param(
-                None,
-                date(2026, 7, 1),
-                None,
-                id="null_stored_dates_yield_none",
-            ),
-            pytest.param(
-                DateRange(date(2028, 2, 1), date(2028, 2, 29)),
-                date(2027, 2, 10),
-                date(2027, 3, 1),
-                id="end_on_29_february_resumes_on_1_march_in_a_non_leap_year",
-            ),
-            pytest.param(
-                DateRange(date(2028, 2, 1), date(2028, 2, 29)),
-                date(2028, 2, 10),
-                date(2028, 2, 29),
-                id="end_on_29_february_stands_in_a_leap_year",
-            ),
-        ),
+def test_config_area_rejects_an_invalid_prohibition_range():
+    """An area follows the same period rules as its department config."""
+    area = ConfigHaieAreaFactory.build(
+        prohibition_range=DateRange(date(2027, 9, 1), date(2027, 3, 1))
     )
-    def test_first_allowed_work_date(self, stored_range, blocked_date, expected_result):
-        confighaie = ConfigHaie(prohibition_range=stored_range)
-        assert confighaie.first_allowed_work_date(blocked_date) == expected_result
+
+    with pytest.raises(ValidationError) as exc_info:
+        area.clean()
+
+    assert exc_info.value.message_dict == {
+        "prohibition_range": [
+            "La date de fin doit être postérieure à la date de début."
+        ]
+    }
 
 
 def test_regulation_with_map_factory_can_create_a_location_centric_map(

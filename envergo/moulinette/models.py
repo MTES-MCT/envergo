@@ -2,7 +2,7 @@ import logging
 import operator
 from abc import ABC, abstractmethod
 from collections import OrderedDict, defaultdict
-from datetime import date, timedelta
+from datetime import date
 from enum import Enum, IntEnum, nonmember
 from functools import reduce
 from itertools import groupby
@@ -57,7 +57,7 @@ from envergo.evaluations.models import (
     TagStyleEnum,
 )
 from envergo.geodata.constants import EPSG_WGS84
-from envergo.geodata.models import Department, Zone
+from envergo.geodata.models import MAP_TYPES, Department, Map, Zone
 from envergo.hedges.forms import (
     HedgeToPlantPropertiesRegimeUniqueForm,
     HedgeToRemovePropertiesRegimeUniqueForm,
@@ -82,6 +82,11 @@ from envergo.moulinette.forms import (
     MoulinetteFormHaieHRU,
     MoulinetteFormHaieRU,
     TriageFormHaie,
+)
+from envergo.moulinette.prohibition_period import (
+    ProhibitionPeriod,
+    prohibition_range_bounds_constraint,
+    validate_prohibition_range,
 )
 from envergo.moulinette.regulations import (
     TO_ADD,
@@ -1450,25 +1455,10 @@ class ConfigHaie(ConfigBase):
 
     def clean(self):
         super().clean()
-        if (
-            self.prohibition_range is not None
-            and self.prohibition_range.lower is not None
-            and self.prohibition_range.upper is not None
-        ):
-            if self.prohibition_range.lower.year != self.prohibition_range.upper.year:
-                raise ValidationError(
-                    {
-                        "prohibition_range": "Merci de renseigner deux dates de la même année."
-                    }
-                )
-            if self.prohibition_range.upper > self.prohibition_range.lower and (
-                self.prohibition_range.upper - self.prohibition_range.lower
-            ) < timedelta(days=7 * 21):
-                raise ValidationError(
-                    {
-                        "prohibition_range": "La période d’interdiction doit durer au moins 21 semaines consécutives."
-                    }
-                )
+        try:
+            validate_prohibition_range(self.prohibition_range)
+        except ValidationError as error:
+            raise ValidationError({"prohibition_range": error.messages})
 
     class Meta(ConfigBase.Meta):
         verbose_name = "Config haie"
@@ -1524,20 +1514,8 @@ class ConfigHaie(ConfigBase):
                 violation_error_message="Le zonage RU ne peut être activé que si le régime unique est activé.",
                 condition=Q(has_ru_zonage=False) | Q(single_procedure=True),
             ),
-            CheckConstraint(
-                condition=Q(
-                    (
-                        Q(prohibition_range__startswith__isnull=False)
-                        & Q(prohibition_range__endswith__isnull=False)
-                    )
-                    | (
-                        Q(prohibition_range__startswith__isnull=True)
-                        & Q(prohibition_range__endswith__isnull=True)
-                    )
-                ),
-                name="confighaie_prohibition_range_both_or_no_value",
-                violation_error_message="Période d’interdiction : précisez à la fois une date "
-                "de début et une date de fin, ou aucune date.",
+            prohibition_range_bounds_constraint(
+                "confighaie_prohibition_range_both_or_no_value"
             ),
             CheckConstraint(
                 name="aa_l3503_authorization_coefficient_gte_1",
@@ -1615,48 +1593,65 @@ class ConfigHaie(ConfigBase):
         return self.build_contact_info(self)
 
     @property
-    def prohibition_range_display(self) -> str:
-        """
-        prohibition range is stored with end date excluded: prohibition_range.upper
-        is the first day when work on hedges is allowed.
+    def prohibition_period(self):
+        """The department prohibition period, or None when unset."""
+        return ProhibitionPeriod.from_range(self.prohibition_range)
 
-        However prohibition range is *displayed* with end date included:
-        "prohibited from 15th march to 31st august"
-        means you can work on hedges on september 1st.
-        """
-        from django.template.defaultfilters import date as date_format
 
-        if self.prohibition_range is None:
-            return ""
-        start = self.prohibition_range.lower
-        end = self.prohibition_range.upper - timedelta(days=1)
-        return f"du {date_format(start, 'j F')} au {date_format(end, 'j F')}"
+class ConfigHaieArea(models.Model):
+    """Zones of one map where some config settings take their own value.
 
-    def is_date_in_prohibition_range(self, tested_date: date):
-        if self.prohibition_range is None:
-            return None
-        start = self.prohibition_range.lower
-        end = self.prohibition_range.upper
-        return (
-            (start.month, start.day)
-            <= (tested_date.month, tested_date.day)
-            < (end.month, end.day)
-        )
+    A blank setting means the config's department value applies.
+    """
 
-    def first_allowed_work_date(self, blocked_date):
-        """First day work on hedges is allowed again, or None if already allowed."""
-        if not self.is_date_in_prohibition_range(blocked_date):
-            return None
+    config = models.ForeignKey(
+        ConfigHaie,
+        on_delete=models.CASCADE,
+        related_name="areas",
+        verbose_name="Config haie",
+    )
+    map = models.ForeignKey(
+        Map,
+        on_delete=models.PROTECT,
+        related_name="config_haie_areas",
+        limit_choices_to={"map_type": MAP_TYPES.config_area},
+        verbose_name="Carte",
+    )
+    prohibition_range = DateRangeField(
+        "Période d’interdiction de destruction de haies",
+        help_text="Laisser vide pour appliquer la période du département.",
+        null=True,
+        blank=True,
+    )
 
-        prohibition_end = self.prohibition_range.upper
+    class Meta:
+        verbose_name = "Zone de paramétrage haie"
+        verbose_name_plural = "Zones de paramétrage haie"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["config", "map"],
+                name="confighaiearea_unique_map_per_config",
+                violation_error_message="Cette carte est déjà utilisée par une autre zone de cette config.",
+            ),
+            prohibition_range_bounds_constraint(
+                "confighaiearea_prohibition_range_both_or_no_value"
+            ),
+        ]
+
+    def __str__(self):
+        return self.map.name
+
+    @property
+    def prohibition_period(self):
+        """The area prohibition period, or None when the department one applies."""
+        return ProhibitionPeriod.from_range(self.prohibition_range)
+
+    def clean(self):
+        super().clean()
         try:
-            first_allowed = prohibition_end.replace(year=blocked_date.year)
-        except ValueError:
-            # 29 February is the only day some years lack. Work then resumes on
-            # 1 March, the first day that exists past the boundary.
-            first_allowed = date(blocked_date.year, 3, 1)
-
-        return first_allowed
+            validate_prohibition_range(self.prohibition_range)
+        except ValidationError as error:
+            raise ValidationError({"prohibition_range": error.messages})
 
 
 TEMPLATE_KEYS = [
