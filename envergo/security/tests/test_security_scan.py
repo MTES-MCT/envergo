@@ -5,8 +5,9 @@ import pytest
 from django.core.management import call_command
 
 from envergo.security.inventory import Component, Ecosystem
-from envergo.security.models import Severity, Vulnerability
+from envergo.security.models import DismissalReason, Severity, Vulnerability
 from envergo.security.osv import Finding
+from envergo.users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -24,13 +25,13 @@ def scan_enabled(settings):
     settings.SECURITY_SCAN_ENABLED = True
 
 
-def run_scan(findings):
-    """Run the command with OSV reporting these findings on `COMPONENT`."""
-    findings_by_component = {COMPONENT: findings}
+def run_scan(findings, component=COMPONENT):
+    """Run the command with OSV reporting these findings on `component`."""
+    findings_by_component = {component: findings}
     with (
         patch(
             "envergo.security.management.commands.security_scan.read_components",
-            return_value=[COMPONENT],
+            return_value=[component],
         ),
         patch(
             "envergo.security.management.commands.security_scan.find_vulnerabilities",
@@ -84,3 +85,31 @@ def test_alert_links_to_dashboard(settings):
     _room_id, message = send.call_args.args
     assert "https://haie.example.org/" in message
     assert "/security/vulnerability/" in message
+
+
+def test_dismissal_lasts_until_the_version_changes():
+    """The scan keeps a dismissal on its row. A new version of the library needs a new review."""
+    run_scan([KNOWN_FLAW])
+    row = Vulnerability.objects.get()
+    row.dismiss(DismissalReason.RISK_ACCEPTED, "No fix exists.", UserFactory())
+
+    run_scan([KNOWN_FLAW])
+    assert Vulnerability.objects.get().is_dismissed
+
+    upgraded_component = replace(COMPONENT, version="1.1.0")
+    run_scan([KNOWN_FLAW], component=upgraded_component)
+    assert not Vulnerability.objects.get().is_dismissed
+
+
+def test_alert_counts_only_open_vulnerabilities():
+    """Dismissed vulnerabilities are left out of the alert's open total."""
+    run_scan([LOW_FLAW])
+    Vulnerability.objects.get().dismiss(
+        DismissalReason.RISK_ACCEPTED, "No fix.", UserFactory()
+    )
+
+    with patch("envergo.utils.tchap.send") as send:
+        run_scan([LOW_FLAW, HIGH_FLAW])
+
+    _room_id, message = send.call_args.args
+    assert "Vulnérabilités ouvertes au total : 1" in message
