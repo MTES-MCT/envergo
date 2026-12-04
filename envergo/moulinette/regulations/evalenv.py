@@ -1,6 +1,7 @@
 from functools import cached_property
 
 from django import forms
+from django.conf import settings
 from django.utils.html import mark_safe
 
 from envergo.evaluations.models import RESULTS
@@ -176,8 +177,8 @@ class TerrainAssietteForm(forms.Form):
 
     terrain_assiette = DisplayIntegerField(
         label="Terrain d'assiette du projet",
-        help_text="""Surface couverte par les aménagements du projet dans leur étendue la plus large (enveloppe convexe),
-        <a href="https://www.ecologie.gouv.fr/sites/default/files/publications/%C3%89valuation%20environnementale%20des%20projets%20%E2%80%93%20Guide%20de%20lecture%20de%20la%20nomenclature.pdf"
+        help_text=f"""Surface couverte par les aménagements du projet dans leur étendue la plus large (enveloppe convexe),
+        <a href="{settings.URL_GUIDE_NOMENCLATURE}"
         rel="noopener" target="_blank">voir p.&nbsp;50 du guide</a>.""",  # noqa 501
         widget=UnitInput(
             unit="m²",
