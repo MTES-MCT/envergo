@@ -16,7 +16,6 @@ from envergo.demarchenumerique.models import DemarcheConfig
 from envergo.geodata.models import DEPARTMENT_CHOICES
 from envergo.hedges.forms import MODE_DESTRUCTION_CHOICES, MODE_PLANTATION_CHOICES
 from envergo.hedges.models import HedgeList
-from envergo.moulinette.config_areas import HedgeSettings
 from envergo.petitions.demarche_numerique.client import (
     DemarcheNumeriqueClient,
     DemarcheNumeriqueError,
@@ -404,9 +403,8 @@ def declaration_receipt_message(petition_project, received_on, due_date):
     """
     config = petition_project.config
     hedge_data = petition_project.hedge_data
-    hedges_to_remove = hedge_data.hedges_to_remove()
 
-    prohibition_period = HedgeSettings(config, hedges_to_remove).prohibition_period
+    prohibition_period = petition_project.prohibition_period
     first_allowed_work_date = None
     if prohibition_period:
         first_allowed_work_date = prohibition_period.first_allowed_work_date(due_date)
@@ -427,7 +425,7 @@ def declaration_receipt_message(petition_project, received_on, due_date):
             "received_on": received_on,
             "due_date": due_date,
             "consultation_url": consultation_url,
-            "hedges_to_remove": hedges_to_remove,
+            "hedges_to_remove": hedge_data.hedges_to_remove(),
             "hedges_to_plant": hedge_data.hedges_to_plant(),
             "hedge_types": petition_project.hedge_types,
             "prohibition_period": prohibition_period,
@@ -446,7 +444,14 @@ def attestation_non_opposition_html(petition_project, agreement_date):
     """
     config = petition_project.config
     hedge_data = petition_project.hedge_data
-    work_start_date = config.first_allowed_work_date(agreement_date) or agreement_date
+
+    prohibition_period = petition_project.prohibition_period
+    work_start_date = agreement_date
+    if prohibition_period:
+        first_allowed_work_date = prohibition_period.first_allowed_work_date(
+            agreement_date
+        )
+        work_start_date = first_allowed_work_date or agreement_date
 
     return render_to_string(
         "haie/petitions/attestation_non_opposition.html",
@@ -459,7 +464,7 @@ def attestation_non_opposition_html(petition_project, agreement_date):
             "hedges_to_remove": hedge_data.hedges_to_remove(),
             "hedges_to_plant": hedge_data.hedges_to_plant(),
             "hedge_types": petition_project.hedge_types,
-            "prohibition_range_display": config.prohibition_range_display,
+            "prohibition_period": prohibition_period,
             "signed_on": agreement_date,
         },
     )

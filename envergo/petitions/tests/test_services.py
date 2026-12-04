@@ -1560,13 +1560,25 @@ class TestAttestationNonOpposition:
         assert "à partir de la date du 1er septembre 2027" in html
         assert "<p>le 1er juillet 2027</p>" in html  # Signature date
 
-    def test_attestation_names_the_prohibition_period_of_the_department(self):
+    def test_attestation_names_the_prohibition_period(self):
         """The reminder gives the département's prohibition dates."""
         html = self.render(self.make_project())
 
         assert (
             "fixée par arrêté préfectoral, soit du 18 mars au 31 août, sauf cas" in html
         )
+
+    def test_attestation_names_the_prohibition_period_of_the_area_covering_the_hedges(
+        self,
+    ):
+        """An area overriding the period over the hedges to remove sets the reminder dates."""
+        project = self.make_project()
+        area_range = DateRange(datetime.date(2026, 3, 1), datetime.date(2026, 10, 1))
+        ConfigHaieAreaFactory(config=project.config, prohibition_range=area_range)
+
+        html = self.render(project)
+
+        assert "soit du 1 mars au 30 septembre, sauf cas" in html
 
     def test_attestation_cites_the_order_alone_without_a_prohibition_period(self):
         """Without configured dates, the reminder cites the préfectoral order only."""
