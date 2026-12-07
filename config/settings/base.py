@@ -569,6 +569,8 @@ HAIE_FAQ_URLS = {
     "INSTRUCTORS_SIMULATIONS_ALTERNATIVES": "https://instruction.haie.beta.gouv.fr/a-propos-du-portail-numerique/utiliser-la-simulation-alternative",  # noqa: E501
 }
 
+URL_GUIDE_NOMENCLATURE = "https://www.ecologie.gouv.fr/sites/default/files/publications/%C3%89valuation%20environnementale%20des%20projets%20%E2%80%93%20Guide%20de%20lecture%20de%20la%20nomenclature.pdf"  # noqa: E501
+
 # Temporary deactivate the InMemoryUploadFileHandler because it crashes the map upload
 FILE_UPLOAD_HANDLERS = [
     "django.core.files.uploadhandler.TemporaryFileUploadHandler",
