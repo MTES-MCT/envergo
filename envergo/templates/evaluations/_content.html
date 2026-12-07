@@ -1,10 +1,11 @@
-{% load evaluations static moulinette %}
+{% load evaluations static moulinette utils %}
 
 <h1>Avis réglementaire</h1>
 <p class="fr-text--lead">
   Référence
   {{ evaluation }}
 </p>
+<p>Le {% official_today %}</p>
 <ul class="fr-btns-group fr-btns-group--inline fr-btns-group--icon-left fr-btns-group--center hide-print">
   <li>
     <button class="js fr-btn fr-btn--tertiary fr-btn--icon-left fr-icon-mail-fill"

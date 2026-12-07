@@ -16,6 +16,7 @@ from django.template.defaultfilters import stringfilter
 from django.template.loader import get_template
 from django.utils.dateparse import parse_datetime
 from django.utils.html import escape, strip_tags, urlize
+from django.utils.timezone import datetime
 
 from envergo.utils.fields import HedgeChoiceField
 
@@ -316,3 +317,8 @@ def official_date(value):
     day = "1er" if value.day == 1 else value.day
     month_and_year = date_filter(value, "F Y")
     return f"{day} {month_and_year}"
+
+
+@register.simple_tag
+def official_today():
+    return official_date(datetime.now())
