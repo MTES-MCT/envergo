@@ -432,9 +432,9 @@ class ZoneManager(models.Manager):
         )
 
     def find_covering_maps(self, centroids, map_ids):
-        """Return the ids of the given maps covering each centroid, keyed like `centroids`.
+        """Map each covered centroid key to the ids of the given maps covering it.
 
-        Keys come back as strings. Centroids that none of the maps cover are absent.
+        Keys come back as strings. Centroids outside every map are left out.
         """
         if not centroids or not map_ids:
             return {}
