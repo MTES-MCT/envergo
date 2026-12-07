@@ -74,7 +74,7 @@
                     {% endif %}
 
                   </td>
-                  {% firstof project.organization project.prefetched_dossier.applicant_name as applicant_display %}
+                  {% firstof project.organization project.applicant_name as applicant_display %}
                   {% multiline_title applicant_display project.city as applicant_tooltip %}
                   <td class="ellipsis" title="{{ applicant_tooltip }}">
                     <div>{{ applicant_display }}</div>
@@ -102,7 +102,17 @@
                 </tr>
               {% empty %}
                 <tr>
-                  <td colspan="7">Aucun dossier à afficher</td>
+                  <td colspan="7">
+                    Aucun dossier à afficher
+                    {% if closed_matches_count %}
+                      — {{ closed_matches_count }} dossier{{ closed_matches_count|pluralize }} clos correspond{{ closed_matches_count|pluralize:"ent" }} à votre recherche :
+                      <a href="{% querystring show_closed=1 page=None %}"
+                         hx-get="{% querystring show_closed=1 page=None %}"
+                         hx-target="#dossier-results"
+                         hx-push-url="true"
+                         id="show-closed-matches">{{ closed_matches_count|pluralize:"l',les " }}afficher</a>
+                    {% endif %}
+                  </td>
                 </tr>
               {% endfor %}
             </tbody>

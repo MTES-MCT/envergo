@@ -5,10 +5,34 @@
       action="{% url 'petition_project_list' %}"
       hx-get="{% url 'petition_project_list' %}"
       hx-target="#dossier-results"
-      hx-trigger="change delay:150ms"
+      hx-trigger="change[target.name !== 'q'] delay:150ms, submit"
       hx-push-url="true">
 
   <div id="dossier-filters">
+
+    <div class="fr-input-group fr-mb-3w" id="dossier-search-group">
+      <label class="fr-label" for="dossier-search">
+        Rechercher un dossier
+        <span class="fr-hint-text">N° de dossier, nom du demandeur ou commune</span>
+      </label>
+      <div class="fr-search-bar fr-mt-1w" role="search">
+        <input class="fr-input"
+               type="search"
+               name="q"
+               id="dossier-search"
+               value="{{ active_filters.q }}"
+               placeholder="Ex : 1234-5678, Dupont, Caen">
+        <button type="submit"
+                class="fr-btn"
+                title="Rechercher"
+                data-event-category="ProjectList"
+                data-event-action="Search">Rechercher</button>
+      </div>
+      <button type="button"
+              id="dossier-search-clear"
+              class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-btn--icon-left fr-icon-close-line fr-mt-1w"
+              {% if not active_filters.q %}hidden{% endif %}>Effacer la recherche</button>
+    </div>
 
     <p class="fr-mb-1w">Filtrer la liste :</p>
 

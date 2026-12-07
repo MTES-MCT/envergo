@@ -39,6 +39,11 @@ UPDATE evaluations_regulatorynoticelog
 -- The raw dossier holds the applicant's identity and contact data.
 UPDATE petitions_petitionproject SET demarche_numerique_raw_dossier = '{}';
 
+-- The pétitionnaire name and structure are copied from the raw dossier for the list.
+UPDATE petitions_petitionproject
+   SET applicant_name = 'Pétitionnaire ' || id,
+       organization = CASE WHEN organization = '' THEN '' ELSE 'Structure ' || id END;
+
 -- Removes the personal query parameters of a moulinette url (location,
 -- address, dossier reference, PACAGE number, hedge identifier).
 CREATE FUNCTION pg_temp.strip_personal_params(url text) RETURNS text
