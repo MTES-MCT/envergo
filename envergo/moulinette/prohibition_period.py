@@ -98,9 +98,9 @@ class ProhibitionPeriod:
 
     @property
     def display(self) -> str:
-        """French text with the last prohibited day, e.g. "du 18 mars au 31 août"."""
+        """French text with the last prohibited day, e.g. "du 18 mars au 31 août inclus"."""
         last_day = self.end - timedelta(days=1)
-        return f"du {date_format(self.start, 'j F')} au {date_format(last_day, 'j F')}"
+        return f"du {date_format(self.start, 'j F')} au {date_format(last_day, 'j F')} inclus"
 
     def __contains__(self, tested_date: date) -> bool:
         """Whether works on hedges are forbidden on `tested_date`, in any year."""

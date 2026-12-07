@@ -10,7 +10,7 @@ def test_display_names_the_last_prohibited_day():
     """The stored end is excluded. The text shows the day before it."""
     period = ProhibitionPeriod(date(2027, 3, 18), date(2027, 9, 1))
 
-    assert period.display == "du 18 mars au 31 août"
+    assert period.display == "du 18 mars au 31 août inclus"
 
 
 @pytest.mark.parametrize(
