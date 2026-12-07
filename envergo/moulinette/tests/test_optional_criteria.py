@@ -1,4 +1,5 @@
 import pytest
+from django.conf import settings
 from django.urls import reverse
 from pytest_django.asserts import assertTemplateUsed
 
@@ -85,6 +86,7 @@ def test_user_see_optional_criterion_result(client):
 
     # The criterion is activated
     assert "Aire de stationnement" in res.content.decode()
+    assert settings.URL_GUIDE_NOMENCLATURE in res.content.decode()
 
 
 def test_optional_criterion_activation(client):
