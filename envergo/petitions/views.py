@@ -126,10 +126,6 @@ def coordinator_followers_qs():
     )
 
 
-# A numéro de dossier as typed by an instructor: digits, maybe with dashes or spaces.
-DOSSIER_NUMBER_QUERY = re.compile(r"[\s-]*\d[\d\s-]*")
-
-
 class PetitionProjectList(LoginRequiredMixin, ListView):
     """View list for PetitionProject"""
 
@@ -214,8 +210,9 @@ class PetitionProjectList(LoginRequiredMixin, ListView):
             | Q(organization__unaccent__icontains=query)
             | Q(city__unaccent__icontains=query)
         )
-        if DOSSIER_NUMBER_QUERY.fullmatch(query):
-            digits = re.sub(r"\D", "", query)
+        # A numéro de dossier as typed by an instructor: digits, maybe with dashes or spaces.
+        digits = "".join(query.split()).replace("-", "")
+        if digits.isdecimal():
             condition |= Q(demarche_numerique_dossier_number__contains=digits)
         return queryset.filter(condition)
 
