@@ -1611,13 +1611,28 @@ button.hide-expanded[aria-expanded="true"] {
 }
 
 #dossier-filters {
+  #dossier-search-group {
+    width: 100%;
+    max-width: 24rem;
+  }
+
+  // .fr-btn sets display: inline-flex, which overrides the native [hidden] behaviour.
+  #dossier-search-clear[hidden] {
+    display: none;
+  }
+
   .filter-line {
     display: flex;
     flex-direction: column;
+
+    > div,
+    > fieldset {
+      margin-bottom: 2rem;
+    }
   }
 
-  .fr-segmented {
-    margin-bottom: 1rem;
+  .form-actions {
+    text-align: inherit;
   }
 
   @media (width >= 576px) {
@@ -1626,7 +1641,7 @@ button.hide-expanded[aria-expanded="true"] {
     }
   }
 
-  @media (width >= 768px) {
+  @media (width >= 1248px) {
     .filter-line {
       flex-direction: row;
       justify-content: space-between;
