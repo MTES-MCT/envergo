@@ -60,9 +60,9 @@ class HaieSitemap(Sitemap):
 
     def items(self):
         urls = [
-            "moulinette_home",
             "home",
             "legal_mentions",
+            "privacy",
             "accessibility",
             "contact_us",
         ]

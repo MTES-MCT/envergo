@@ -25,6 +25,12 @@ urlpatterns = [
         TemplateView.as_view(template_name=robots_file, content_type="text/plain"),
     ),
     path(
+        "llms.txt",
+        TemplateView.as_view(
+            template_name="haie/llms.txt", content_type="text/plain; charset=utf-8"
+        ),
+    ),
+    path(
         "sitemap.xml",
         sitemap,
         {"sitemaps": sitemaps},
