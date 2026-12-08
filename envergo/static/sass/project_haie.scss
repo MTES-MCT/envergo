@@ -1611,13 +1611,75 @@ button.hide-expanded[aria-expanded="true"] {
 }
 
 #dossier-filters {
+  #dossier-search-group {
+    width: 100%;
+    max-width: 24rem;
+  }
+
+  .fr-segmented__legend,
+  .fr-fieldset__legend {
+    color: inherit;
+    font-weight: 400;
+  }
+
+  .fr-segmented__legend {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+  }
+
+  .fr-fieldset__legend {
+    padding-bottom: 0.5rem;
+  }
+
+  // Clear button overlaid at the right end of the search input.
+  .dossier-search__field {
+    position: relative;
+    flex: 1;
+
+    .fr-input {
+      padding-right: 2.5rem;
+
+      // Replaced by #dossier-search-clear, which also covers Firefox.
+      &::-webkit-search-cancel-button {
+        display: none;
+      }
+    }
+  }
+
+  #dossier-search-clear {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+    display: flex;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: var(--text-mention-grey);
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--background-default-grey-hover);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
   .filter-line {
     display: flex;
     flex-direction: column;
+
+    > div,
+    > fieldset {
+      margin-bottom: 2rem;
+    }
   }
 
-  .fr-segmented {
-    margin-bottom: 1rem;
+  .form-actions {
+    text-align: inherit;
   }
 
   @media (width >= 576px) {
@@ -1626,11 +1688,11 @@ button.hide-expanded[aria-expanded="true"] {
     }
   }
 
-  @media (width >= 768px) {
+  @media (width >= 1248px) {
     .filter-line {
       flex-direction: row;
       justify-content: space-between;
-      align-items: center;
+      align-items: end;
     }
 
     .fr-fieldset,

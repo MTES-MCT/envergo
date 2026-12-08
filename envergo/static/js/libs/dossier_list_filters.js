@@ -4,6 +4,8 @@
  * Provides immediate visual feedback (loading indicator) on filter
  * interactions, resets form controls on the reset button click, and
  * re-initializes dynamic elements after htmx content swaps.
+ *
+ * Checkboxes and radios filter on change; the search field only on submit.
  */
 (function () {
   "use strict";
@@ -36,10 +38,20 @@
       '</div>';
   }
 
-  // Set all filter controls back to their default state (all categories, no follow filter, closed hidden).
+  // Show the clear button only when the search field holds a query.
+  function toggleSearchClear() {
+    var search = document.getElementById("dossier-search");
+    var clear = document.getElementById("dossier-search-clear");
+    if (!search || !clear) return;
+    clear.hidden = search.value === "";
+  }
+
+  // Set all filter controls back to their default state (no search, all categories, no follow filter, closed hidden).
   function resetFormToDefaults() {
     var form = document.getElementById("dossier-filter-form");
     if (!form) return;
+    document.getElementById("dossier-search").value = "";
+    toggleSearchClear();
     document.getElementById("followed-by-off").checked = true;
     document.getElementById("show-closed-dossiers").checked = false;
     form.querySelectorAll('input[name="category"]').forEach(function (cb) {
@@ -60,6 +72,12 @@
     var params = new URLSearchParams(window.location.search);
     var form = document.getElementById("dossier-filter-form");
     if (!form) return;
+
+    var search = form.querySelector("#dossier-search");
+    if (search) {
+      search.value = params.get("q") || "";
+      toggleSearchClear();
+    }
 
     var followedBy = params.get("followed_by") || "off";
     form.querySelectorAll('input[name="followed_by"]').forEach(function (r) {
@@ -84,6 +102,8 @@
     if (form) {
       form.addEventListener("change", function (e) {
         var input = e.target;
+        // The search field waits for the form submission.
+        if (input.name === "q") return;
         if (input.name === "show_closed") {
           trackCheckboxEvent(input, "FilterShowClosed", "ShowClosed");
         } else if (input.name === "category") {
@@ -91,7 +111,33 @@
         }
         showLoadingIndicator();
       });
+
+      form.addEventListener("submit", function () {
+        showLoadingIndicator();
+      });
     }
+
+    var search = document.getElementById("dossier-search");
+    if (search) {
+      search.addEventListener("input", toggleSearchClear);
+    }
+
+    var clear = document.getElementById("dossier-search-clear");
+    if (clear) {
+      clear.addEventListener("click", function () {
+        search.value = "";
+        toggleSearchClear();
+        search.focus();
+        form.requestSubmit();
+      });
+    }
+
+    // The empty-state link to closed matches also ticks the « show closed » filter.
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest("#show-closed-matches")) return;
+      var showClosed = document.getElementById("show-closed-dossiers");
+      if (showClosed) showClosed.checked = true;
+    });
 
     var reset = document.getElementById("reset-filters");
     if (reset) {

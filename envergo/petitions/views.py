@@ -4,7 +4,6 @@ import os
 import re
 import shutil
 import tempfile
-from collections import defaultdict
 from urllib.parse import parse_qs, urlencode, urlparse
 
 import fiona
@@ -103,7 +102,6 @@ from envergo.petitions.services import (
     declared_commune,
     declared_dn_field,
     get_context_from_dn,
-    get_field_data_from_dn_dossier,
     get_messages_and_senders_from_ds,
     get_project_context,
     send_message_dossier_ds,
@@ -126,6 +124,10 @@ def coordinator_followers_qs():
         .filter(followed_petition_projects=OuterRef("pk"))
         .filter(departments=OuterRef("department"))
     )
+
+
+# A numéro de dossier as typed by an instructor: digits, maybe with dashes or spaces.
+DOSSIER_NUMBER_QUERY = re.compile(r"[\d\s-]*\d[\d\s-]*")
 
 
 class PetitionProjectList(LoginRequiredMixin, ListView):
@@ -197,9 +199,33 @@ class PetitionProjectList(LoginRequiredMixin, ListView):
     def get_queryset(self):
         return self.apply_filters(self.get_base_queryset())
 
-    def apply_filters(self, queryset):
-        """Apply user-facing filter GET params to the queryset."""
+    def get_search_query(self):
+        return self.request.GET.get("q", "").strip()
+
+    def apply_search(self, queryset):
+        """Keep the dossiers matching the search query, if any."""
+        query = self.get_search_query()
+        if not query:
+            return queryset
+
+        condition = (
+            Q(reference__icontains=query)
+            | Q(applicant_name__unaccent__icontains=query)
+            | Q(organization__unaccent__icontains=query)
+            | Q(city__unaccent__icontains=query)
+        )
+        if DOSSIER_NUMBER_QUERY.fullmatch(query):
+            digits = re.sub(r"\D", "", query)
+            condition |= Q(demarche_numerique_dossier_number__contains=digits)
+        return queryset.filter(condition)
+
+    def apply_filters(self, queryset, include_closed=False):
+        """Apply user-facing filter GET params to the queryset.
+
+        `include_closed` keeps the closed dossiers whatever the « show closed » filter says.
+        """
         params = self.request.GET
+        queryset = self.apply_search(queryset)
 
         followed_by = params.get("followed_by", "off")
         if followed_by == "me":
@@ -207,7 +233,7 @@ class PetitionProjectList(LoginRequiredMixin, ListView):
         elif followed_by == "nobody":
             queryset = queryset.filter(~Exists(coordinator_followers_qs()))
 
-        if not params.get("show_closed"):
+        if not params.get("show_closed") and not include_closed:
             queryset = queryset.exclude(stage=STAGES.closed)
 
         categories = params.getlist("category")
@@ -223,6 +249,7 @@ class PetitionProjectList(LoginRequiredMixin, ListView):
             "followed_by": self.request.GET.get("followed_by", "off"),
             "show_closed": bool(self.request.GET.get("show_closed")),
             "categories": self.request.GET.getlist("category"),
+            "q": self.get_search_query(),
         }
 
     def get_template_names(self):
@@ -246,75 +273,21 @@ class PetitionProjectList(LoginRequiredMixin, ListView):
                 self.get_base_queryset().exists()
             )
 
-        context["active_filters"] = self.get_active_filters()
+        active_filters = self.get_active_filters()
+        context["active_filters"] = active_filters
 
-        for obj in context["object_list"]:
-            dossier = obj.prefetched_dossier
-            if dossier:
-                dn_config = self.get_project_config(obj).demarche_numerique_config
-                city_item = get_field_data_from_dn_dossier("city", dn_config, dossier)
-                organization_item = get_field_data_from_dn_dossier(
-                    "organization", dn_config, dossier
-                )
-                obj.city = city_item.value if city_item else ""
-                obj.organization = organization_item.value if organization_item else ""
+        # if a search has no result, we check if there is "closed" project that is responding to the search criteria.
+        context["closed_matches_count"] = 0
+        if (
+            not context["object_list"]
+            and active_filters["q"]
+            and not active_filters["show_closed"]
+        ):
+            context["closed_matches_count"] = self.apply_filters(
+                self.get_base_queryset(), include_closed=True
+            ).count()
 
         return context
-
-    def get_project_config(self, project):
-        """Return the Config object associated with this project.
-
-        Internally builds a cache by prefetching all ConfigHaie for the departments
-        present in `object_list` in a single query.
-        """
-
-        def _build_cache():
-            """Build a list of of config objects per department."""
-
-            # Extract the set of departments from the list of projects
-            department_ids = {obj.department_id for obj in self.object_list}
-
-            # For each department, extract the list of existing configs
-            configs_by_dept = defaultdict(list)
-            for config in ConfigHaie.objects.filter(
-                department_id__in=department_ids
-            ).select_related("demarche_numerique_config"):
-                configs_by_dept[config.department_id].append(config)
-
-            return configs_by_dept
-
-        if not hasattr(self, "_config_cache"):
-            self._config_cache = _build_cache()
-        configs_by_dept = self._config_cache
-
-        department_id = project.department_id
-        project_date = project.created_at.date()
-
-        for config in configs_by_dept[department_id]:
-            # If there is no range, then it's the only possible config for this
-            # department
-            if config.validity_range is None:
-                return config
-
-            # Config is not valid yet, skip
-            if (
-                config.validity_range.lower
-                and project_date < config.validity_range.lower
-            ):
-                continue
-
-            # Config is not valid anymore, skip
-            if (
-                config.validity_range.upper
-                and project_date >= config.validity_range.upper
-            ):
-                continue
-
-            # We found a valid config
-            # Since config cannot overlap, it must be the only valid one
-            return config
-
-        return None
 
 
 class PetitionProjectCreate(FormView):

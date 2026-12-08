@@ -74,7 +74,6 @@ from envergo.petitions.tests.factories import (
 from envergo.petitions.views import (
     PetitionProjectCreate,
     PetitionProjectCreationAlert,
-    PetitionProjectList,
     PetitionProjectSummaryView,
 )
 from envergo.urlmappings.models import UrlMapping
@@ -5111,100 +5110,6 @@ def test_analytics_events_have_correct_names(client, haie_coordinator_44, site):
     assert revocation_event is not None
 
 
-class TestGetProjectConfig:
-    """Tests for PetitionProjectList.get_project_config."""
-
-    def _make_view(self, projects):
-        """Create a PetitionProjectList instance with the given object_list."""
-        view = PetitionProjectList()
-        view.object_list = projects
-        return view
-
-    @pytest.mark.django_db
-    def test_returns_config_without_validity_range(self):
-        config = DCConfigHaieFactory(validity_range=None)
-        project = PetitionProjectFactory(
-            demarche_numerique_state=DOSSIER_STATES.prefilled,
-        )
-        view = self._make_view([project])
-
-        assert view.get_project_config(project) == config
-
-    @pytest.mark.django_db
-    def test_returns_config_matching_date(self):
-        from django.db.backends.postgresql.psycopg_any import DateRange
-
-        config_old = DCConfigHaieFactory(
-            validity_range=DateRange(date(2024, 1, 1), date(2025, 1, 1), "[)"),
-        )
-        config_new = DCConfigHaieFactory(
-            department=config_old.department,
-            validity_range=DateRange(date(2025, 1, 1), None, "[)"),
-        )
-        project = PetitionProjectFactory(
-            demarche_numerique_state=DOSSIER_STATES.prefilled,
-            created_at=timezone.make_aware(datetime(2025, 6, 15)),
-        )
-        view = self._make_view([project])
-
-        assert view.get_project_config(project) == config_new
-
-    @pytest.mark.django_db
-    def test_returns_old_config_for_old_project(self):
-        from django.db.backends.postgresql.psycopg_any import DateRange
-
-        config_old = DCConfigHaieFactory(
-            validity_range=DateRange(date(2024, 1, 1), date(2025, 1, 1), "[)"),
-        )
-        config_new = DCConfigHaieFactory(  # noqa
-            department=config_old.department,
-            validity_range=DateRange(date(2025, 1, 1), None, "[)"),
-        )
-        project = PetitionProjectFactory(
-            demarche_numerique_state=DOSSIER_STATES.prefilled,
-            created_at=timezone.make_aware(datetime(2024, 6, 15)),
-        )
-        view = self._make_view([project])
-
-        assert view.get_project_config(project) == config_old
-
-    @pytest.mark.django_db
-    def test_returns_none_when_no_config_matches(self):
-        from django.db.backends.postgresql.psycopg_any import DateRange
-
-        DCConfigHaieFactory(
-            validity_range=DateRange(date(2026, 1, 1), None, "[)"),
-        )
-        project = PetitionProjectFactory(
-            demarche_numerique_state=DOSSIER_STATES.prefilled,
-            created_at=timezone.make_aware(datetime(2025, 6, 15)),
-        )
-        view = self._make_view([project])
-
-        assert view.get_project_config(project) is None
-
-    @pytest.mark.django_db
-    def test_cache_is_built_once(self):
-        from envergo.moulinette.models import ConfigHaie
-
-        DCConfigHaieFactory(validity_range=None)
-        project1 = PetitionProjectFactory(
-            demarche_numerique_state=DOSSIER_STATES.prefilled,
-        )
-        project2 = PetitionProjectFactory(
-            demarche_numerique_state=DOSSIER_STATES.prefilled,
-        )
-        view = self._make_view([project1, project2])
-
-        with patch.object(
-            ConfigHaie.objects, "filter", wraps=ConfigHaie.objects.filter
-        ) as mock_filter:
-            view.get_project_config(project1)
-            view.get_project_config(project2)
-
-            mock_filter.assert_called_once()
-
-
 def test_state_change_modal_hides_to_be_processed_for_single_procedure(
     client, haie_coordinator_44, site
 ):
@@ -5449,3 +5354,137 @@ def test_instructor_ep_page_without_compensation(
     # The section renders; only the compensation table inside it is skipped
     assert "Précisions sur le calcul" in content
     assert "normandie_plantation_table" not in content
+
+
+def _searchable_project(**kwargs):
+    """A submitted dossier whose search fields are already filled."""
+    return PetitionProjectFactory(
+        demarche_numerique_state=DOSSIER_STATES.prefilled,
+        demarche_numerique_date_depot=timezone.now(),
+        **kwargs,
+    )
+
+
+def test_petition_project_list_search_by_dossier_number(
+    haie_coordinator_44, client, site
+):
+    """The numéro de dossier is found with or without its dash, even partially."""
+    DCConfigHaieFactory()
+    searched = _searchable_project(demarche_numerique_dossier_number=12345678)
+    other = _searchable_project(demarche_numerique_dossier_number=87650000)
+    url = reverse("petition_project_list")
+    client.force_login(haie_coordinator_44)
+
+    for query in ["1234-5678", "12345678", "1234 5678", "45-67"]:
+        content = client.get(url, {"q": query}).content.decode()
+        assert searched.reference in content, query
+        assert other.reference not in content, query
+
+
+def test_petition_project_list_search_by_reference(haie_coordinator_44, client, site):
+    """The Référence GUH is found partially, ignoring case."""
+    DCConfigHaieFactory()
+    searched = _searchable_project(reference="AT9ZK7")
+    other = _searchable_project(reference="BX4MP2")
+    client.force_login(haie_coordinator_44)
+
+    content = client.get(reverse("petition_project_list"), {"q": "t9zk"}).content
+    assert searched.reference in content.decode()
+    assert other.reference not in content.decode()
+
+
+def test_petition_project_list_search_by_applicant_organization_and_city(
+    haie_coordinator_44, client, site
+):
+    """The pétitionnaire, the structure and the commune are found partially, ignoring case and accents."""
+    DCConfigHaieFactory()
+    dupre = _searchable_project(applicant_name="DUPRÉ Hélène", city="Caen (14000)")
+    chateau = _searchable_project(
+        applicant_name="MARTIN Paul",
+        organization="GAEC des Prés",
+        city="Château-Gontier (53200)",
+    )
+    url = reverse("petition_project_list")
+    client.force_login(haie_coordinator_44)
+
+    for query, found, missing in [
+        ("helene", dupre, chateau),
+        ("CHATEAU-gon", chateau, dupre),
+        ("des pres", chateau, dupre),
+        ("Hélène", dupre, chateau),
+    ]:
+        content = client.get(url, {"q": query}).content.decode()
+        assert found.reference in content, query
+        assert missing.reference not in content, query
+
+
+def test_petition_project_list_displays_organization_column(
+    haie_coordinator_44, client, site
+):
+    """The list shows the structure, or the pétitionnaire name when there is none."""
+    DCConfigHaieFactory()
+    _searchable_project(applicant_name="MARTIN Paul", organization="GAEC des Prés")
+    _searchable_project(applicant_name="DUPRÉ Hélène")
+    client.force_login(haie_coordinator_44)
+
+    content = client.get(reverse("petition_project_list")).content.decode()
+
+    assert "GAEC des Prés" in content
+    assert "MARTIN Paul" not in content
+    assert "DUPRÉ Hélène" in content
+
+
+def test_petition_project_list_search_respects_access_and_filters(
+    haie_coordinator_44, client, site
+):
+    """The search narrows the accessible dossiers and combines with the other filters."""
+    DCConfigHaieFactory()
+    DCConfigHaieFactory(department=factory.SubFactory(Department34Factory))
+    ru = _searchable_project(city="Caen", underscore_category="ru")
+    hru = _searchable_project(city="Caen", underscore_category="hru")
+    other_department = PetitionProject34Factory(
+        demarche_numerique_state=DOSSIER_STATES.prefilled,
+        city="Caen",
+    )
+    client.force_login(haie_coordinator_44)
+
+    response = client.get(
+        reverse("petition_project_list"), {"q": "caen", "category": "ru"}
+    )
+
+    content = response.content.decode()
+    assert ru.reference in content
+    assert hru.reference not in content
+    assert other_department.reference not in content
+
+
+def test_petition_project_list_search_hints_at_closed_matches(
+    haie_coordinator_44, client, site
+):
+    """A search matching only closed dossiers offers to show them."""
+    DCConfigHaieFactory()
+    closed = _searchable_project(city="Caen", stage=STAGES.closed)
+    url = reverse("petition_project_list")
+    client.force_login(haie_coordinator_44)
+
+    response = client.get(url, {"q": "caen"})
+    content = response.content.decode()
+    assert closed.reference not in content
+    assert response.context["closed_matches_count"] == 1
+    assert "1 dossier clos correspond à votre recherche" in content
+    assert 'id="show-closed-matches"' in content
+
+    response = client.get(url, {"q": "caen", "show_closed": "1"})
+    assert closed.reference in response.content.decode()
+    assert response.context["closed_matches_count"] == 0
+
+
+def test_petition_project_list_search_field_keeps_query(
+    haie_coordinator_44, client, site
+):
+    DCConfigHaieFactory()
+    _searchable_project()
+    client.force_login(haie_coordinator_44)
+
+    content = client.get(reverse("petition_project_list"), {"q": "Dupont"})
+    assert 'value="Dupont"' in content.content.decode()

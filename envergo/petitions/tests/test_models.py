@@ -1,3 +1,4 @@
+from copy import deepcopy
 from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -6,6 +7,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.db.backends.postgresql.psycopg_any import DateRange
 
 from envergo.analytics.models import Event
@@ -1061,6 +1063,88 @@ class TestCloseByExpressDecision:
             )
 
         assert not stored_pdfs(settings.MEDIA_ROOT)
+
+
+SEARCH_DISPLAY_FIELDS = {
+    "project_url": "ABC123",
+    "organization": "Q2hhbXAtNDcyOTE3MQ==",
+    "city": "Q2hhbXAtNDcyOTE4Nw==",
+}
+
+
+class TestSearchFields:
+    """The pétitionnaire name, structure and commune, copied from the dossier for the list."""
+
+    def test_refresh_copies_applicant_organization_and_city(self):
+        DCConfigHaieFactory(
+            demarche_numerique_config__display_fields=SEARCH_DISPLAY_FIELDS
+        )
+        project = PetitionProjectFactory(
+            demarche_numerique_raw_dossier=GET_DOSSIER_FAKE_RESPONSE["data"]["dossier"]
+        )
+
+        project.refresh_search_fields()
+
+        assert project.applicant_name == "LAMARR Hedy"
+        assert project.organization == "GAEC Choupi"
+        assert project.city == "Laon (02000)"
+
+    def test_refresh_without_fields_in_config(self):
+        DCConfigHaieFactory()
+        project = PetitionProjectFactory(
+            demarche_numerique_raw_dossier=GET_DOSSIER_FAKE_RESPONSE["data"]["dossier"]
+        )
+
+        project.refresh_search_fields()
+
+        assert project.applicant_name == "LAMARR Hedy"
+        assert project.organization == ""
+        assert project.city == ""
+
+    def test_refresh_without_cached_dossier(self):
+        DCConfigHaieFactory(
+            demarche_numerique_config__display_fields=SEARCH_DISPLAY_FIELDS
+        )
+        project = PetitionProjectFactory(demarche_numerique_raw_dossier={})
+
+        project.refresh_search_fields()
+
+        assert project.applicant_name == ""
+        assert project.organization == ""
+        assert project.city == ""
+
+    @pytest.mark.haie
+    def test_synchronization_fills_search_fields(self):
+        DCConfigHaieFactory(
+            demarche_numerique_config__display_fields=SEARCH_DISPLAY_FIELDS
+        )
+        fetched_dossier = deepcopy(GET_DOSSIER_FAKE_RESPONSE["data"]["dossier"])
+        project = PetitionProjectFactory(
+            demarche_numerique_state=fetched_dossier["state"]
+        )
+
+        project.synchronize_with_demarche_numerique(fetched_dossier)
+
+        project.refresh_from_db()
+        assert project.applicant_name == "LAMARR Hedy"
+        assert project.organization == "GAEC Choupi"
+        assert project.city == "Laon (02000)"
+
+    def test_backfill_command_fills_search_fields(self):
+        DCConfigHaieFactory(
+            demarche_numerique_config__display_fields=SEARCH_DISPLAY_FIELDS
+        )
+        project = PetitionProjectFactory(
+            demarche_numerique_raw_dossier=GET_DOSSIER_FAKE_RESPONSE["data"]["dossier"]
+        )
+        assert project.city == ""
+
+        call_command("backfill_dossier_search_fields")
+
+        project.refresh_from_db()
+        assert project.applicant_name == "LAMARR Hedy"
+        assert project.organization == "GAEC Choupi"
+        assert project.city == "Laon (02000)"
 
 
 DEPARTMENT_RANGE = DateRange(date(2027, 3, 1), date(2027, 8, 1))
