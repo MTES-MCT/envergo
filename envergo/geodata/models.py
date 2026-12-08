@@ -1,5 +1,4 @@
 import logging
-from collections import defaultdict
 from datetime import timedelta
 from typing import NamedTuple
 
@@ -438,34 +437,6 @@ class ZoneManager(models.Manager):
             dept_code,
             lateral_filter="AND ST_Covers(zz.geometry, c.geom) LIMIT 1",
         )
-
-    def find_covering_maps(self, centroids, map_ids):
-        """Map each covered centroid key to the ids of the given maps covering it.
-
-        Keys come back as strings. Centroids outside every map are left out.
-        """
-        if not centroids or not map_ids:
-            return {}
-
-        values_sql, params = self._build_centroid_values(centroids)
-        params.append(list(map_ids))
-
-        sql = f"""
-            WITH centroids(point_id, geom) AS (VALUES {values_sql})
-            SELECT c.point_id, z.map_id
-            FROM centroids c
-            JOIN geodata_zone z
-                ON z.map_id = ANY(%s) AND ST_Covers(z.geometry, c.geom)
-        """
-
-        with connection.cursor() as cursor:
-            cursor.execute(sql, params)
-            rows = cursor.fetchall()
-
-        covering_maps = defaultdict(set)
-        for point_id, map_id in rows:
-            covering_maps[point_id].add(map_id)
-        return dict(covering_maps)
 
     def find_intersecting_maps(self, lines, map_ids):
         """Map the lines with the maps they are croossing. Also return whether the line is fully covered.
