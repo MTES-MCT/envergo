@@ -511,6 +511,7 @@ class EvaluationAdmin(admin.ModelAdmin):
             "evaluations/admin/generate_pdf.html",
             context,
             filename=f"Avis-envergo-{evaluation.reference}.pdf",
+            options={"pdf_variant": "pdf/a-3u"},
         )
 
     @admin.display(description=_("Sent history"))
