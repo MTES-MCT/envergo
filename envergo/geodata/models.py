@@ -455,18 +455,35 @@ class ZoneManager(models.Manager):
         params.append(map_ids)
         values_sql = ", ".join(rows_sql)
 
-        # ST_Union only exists for planar geometries, hence the cast
+        # ST_Union only exists for planar geometries, hence the casts.
+        # Merging large zones is slow, so only lines no single zone covers merge them.
         sql = f"""
-            WITH lines(line_id, line) AS (VALUES {values_sql})
+            WITH lines(line_id, line) AS (VALUES {values_sql}),
+            crossings AS (
+                SELECT
+                    lines.line_id,
+                    lines.line,
+                    array_agg(DISTINCT zone.map_id) AS map_ids,
+                    array_agg(zone.id) AS zone_ids,
+                    bool_or(ST_Covers(zone.geometry::geometry, lines.line)) AS inside_one_zone
+                FROM lines
+                JOIN geodata_zone zone
+                    ON zone.map_id = ANY(%s)
+                    AND ST_Intersects(zone.geometry, lines.line::geography)
+                GROUP BY lines.line_id, lines.line
+            )
             SELECT
-                lines.line_id,
-                array_agg(DISTINCT zone.map_id),
-                ST_Covers(ST_Union(zone.geometry::geometry), lines.line)
-            FROM lines
-            JOIN geodata_zone zone
-                ON zone.map_id = ANY(%s)
-                AND ST_Intersects(zone.geometry, lines.line::geography)
-            GROUP BY lines.line_id, lines.line
+                line_id,
+                map_ids,
+                CASE
+                    WHEN inside_one_zone THEN true
+                    ELSE (
+                        SELECT ST_Covers(ST_Union(geometry::geometry), crossings.line)
+                        FROM geodata_zone
+                        WHERE id = ANY(crossings.zone_ids)
+                    )
+                END
+            FROM crossings
         """
 
         with connection.cursor() as cursor:
