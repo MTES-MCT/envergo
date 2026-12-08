@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib import admin
+from django.utils.html import format_html
 
 from envergo.analytics.models import CSPReport, Event
 from envergo.utils.widgets import JSONWidget
@@ -14,9 +15,22 @@ class EventAdminForm(forms.ModelForm):
 
 @admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
-    list_display = ["category", "event", "session_key", "date_created", "site"]
+    list_display = ["category", "event", "session_key", "date_created", "site", "url"]
     search_fields = ["category", "event", "session_key"]
     form = EventAdminForm
+
+    @admin.display(description="URL (extrait des métadonnées)")
+    def url(self, obj):
+        """The metadata url, clickable only when it is http(s)."""
+        metadata = obj.metadata if isinstance(obj.metadata, dict) else {}
+        url = metadata.get("url")
+        if not isinstance(url, str) or not url:
+            return ""
+        if url.startswith(("http://", "https://")):
+            return format_html(
+                '<a href="{}" target="_blank" rel="noopener">{}</a>', url, url
+            )
+        return url
 
 
 @admin.register(CSPReport)

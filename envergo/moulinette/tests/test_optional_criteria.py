@@ -1,4 +1,5 @@
 import pytest
+from django.conf import settings
 from django.urls import reverse
 from pytest_django.asserts import assertTemplateUsed
 
@@ -76,7 +77,7 @@ def test_optional_questions_appear_on_moulinette_form(client):
 # ETQ User, je peux consulter une simulation avec un critère optionnel
 def test_user_see_optional_criterion_result(client):
     url = reverse("moulinette_result")
-    params = "created_surface=500&final_surface=500&lng=-1.54394&lat=47.21381&evalenv_rubrique_41-activate=on&evalenv_rubrique_41-nb_emplacements=gte_50&evalenv_rubrique_41-type_stationnement=public"  # noqa
+    params = "created_surface=500&final_surface=500&lng=-1.54394&lat=47.21381&evalenv_rubrique_41-activate=on&evalenv_rubrique_41-stationnement=public&evalenv_rubrique_41-nb_depot=gte_50"  # noqa
     full_url = f"{url}?{params}"
     res = client.get(full_url)
 
@@ -85,6 +86,7 @@ def test_user_see_optional_criterion_result(client):
 
     # The criterion is activated
     assert "Aire de stationnement" in res.content.decode()
+    assert settings.URL_GUIDE_NOMENCLATURE in res.content.decode()
 
 
 def test_optional_criterion_activation(client):
