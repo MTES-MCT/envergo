@@ -447,13 +447,13 @@ class ZoneManager(models.Manager):
         if not lines or not map_ids:
             return {}
 
-        rows_sql = []
+        line_rows = []
         params = []
         for line_id, line in lines.items():
-            rows_sql.append("(%s, ST_GeomFromEWKT(%s))")
+            line_rows.append("(%s, ST_GeomFromEWKT(%s))")
             params.extend([line_id, line.ewkt])
         params.append(map_ids)
-        values_sql = ", ".join(rows_sql)
+        values_sql = ", ".join(line_rows)
 
         # ST_Union only exists for planar geometries, hence the casts.
         # Merging large zones is slow, so only lines no single zone covers merge them.
@@ -490,10 +490,11 @@ class ZoneManager(models.Manager):
             cursor.execute(sql, params)
             rows = cursor.fetchall()
 
-        matches = {}
+        maps_by_line = {}
         for line_id, crossed_map_ids, fully_covered in rows:
-            matches[line_id] = IntersectingMaps(set(crossed_map_ids), fully_covered)
-        return matches
+            crossed_maps = IntersectingMaps(set(crossed_map_ids), fully_covered)
+            maps_by_line[line_id] = crossed_maps
+        return maps_by_line
 
     def find_nearest(self, centroid, map_type, dept_code, max_distance_m):
         """Return the closest zone within ``max_distance_m``, or None.
