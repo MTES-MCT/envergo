@@ -2,9 +2,16 @@
   <script type="text/javascript">
     window.$crisp = window.$crisp || [];
     window.CRISP_WEBSITE_ID="{{ CRISP_WEBSITE_ID }}";
-    {% if crisp_url_page %}
-      window.$crisp.push(["set", "session:data", [[["url_page", "{{ crisp_url_page|escapejs }}"]]]]);
-    {% endif %}
+
+    {% url 'admin:analytics_event_changelist' as events_admin_path %}
+    window.$crisp.push(["on", "session:loaded", function() {
+      if (!window.$crisp.get("session:data", "user_event_history")) {
+        window.$crisp.push(["set", "session:data", [[["user_event_history",
+          "{{ request.scheme }}://{{ request.get_host }}{{ events_admin_path }}?session_key={{ visitor_id|urlencode }}"
+        ]]]]);
+      }
+    }]);
+
     (function(){
       var d = document;
       s = d.createElement("script");
