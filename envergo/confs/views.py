@@ -1,3 +1,4 @@
+import mimetypes
 from urllib.parse import quote
 
 from botocore.utils import percent_encode
@@ -14,6 +15,15 @@ from envergo.confs.models import HostedFile
 # targets: nginx fetches from S3, the S3 url never reaches the client.
 INTERNAL_S3_PUBLIC_PREFIX = "/internal-s3-public"
 INTERNAL_S3_PRIVATE_PREFIX = "/internal-s3-private"
+
+# Whitelist of types that can be open directly in the browser under our domain name.
+# Never add executable type here (e.g. html, svg)
+INLINE_SAFE_CONTENT_TYPES = {
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+}
 
 
 def reencode_s3_key(path):
@@ -35,7 +45,17 @@ def serve_local_file(request, file_path):
         raise Http404
 
 
-def x_accel_response(redirect_uri):
+def opens_inline(file_path):
+    """Whether the browser may render this public file instead of downloading it.
+
+    Only public files (HostedFile, uploaded by administrators) are trusted
+    enough for this. The type is guessed from the name, as S3 stored it at upload.
+    """
+    content_type, encoding = mimetypes.guess_type(file_path)
+    return encoding is None and content_type in INLINE_SAFE_CONTENT_TYPES
+
+
+def x_accel_response(redirect_uri, inline=False):
     """An empty response handing the download over to nginx.
 
     Content-Type is blanked so nginx applies the upstream's.
@@ -43,6 +63,8 @@ def x_accel_response(redirect_uri):
     response = HttpResponse()
     response["X-Accel-Redirect"] = redirect_uri
     response["Content-Type"] = ""
+    if not inline:
+        response["Content-Disposition"] = "attachment"
     return response
 
 
@@ -60,7 +82,9 @@ class PublicFileDownloadView(View):
 
         # Percent-encode: headers are latin-1, non-ascii names would corrupt the key.
         redirect_uri = f"{INTERNAL_S3_PUBLIC_PREFIX}/{hosted_file.file.name}"
-        return x_accel_response(quote(redirect_uri))
+        return x_accel_response(
+            quote(redirect_uri), inline=opens_inline(hosted_file.file.name)
+        )
 
 
 class PrivateFileDownloadView(View):
@@ -86,4 +110,5 @@ class PrivateFileDownloadView(View):
             redirect_uri = f"{redirect_uri}?{query_string}"
 
         # Never quote() this value: '%25' escapes would break the signature.
+        # Private files are untrusted user uploads: always downloaded.
         return x_accel_response(redirect_uri)
