@@ -439,9 +439,10 @@ class ZoneManager(models.Manager):
         )
 
     def find_intersecting_maps(self, lines, map_ids):
-        """Map the lines with the maps they are croossing. Also return whether the line is fully covered.
+        """Find which of the given maps each line crosses, and whether they cover all of it.
 
-        `lines` maps ids to GEOS lines in WGS84.
+        `lines` is a dict of GEOS lines in WGS84. The result keeps the same keys and
+        leaves out the lines that cross no map.
         """
         if not lines or not map_ids:
             return {}
