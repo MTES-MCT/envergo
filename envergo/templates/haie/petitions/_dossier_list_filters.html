@@ -55,21 +55,26 @@
           <span class="fr-hint-text">N° de dossier, nom du demandeur ou commune</span>
         </label>
         <div class="fr-search-bar fr-mt-1w" role="search">
-          <input class="fr-input"
-                 type="search"
-                 name="q"
-                 id="dossier-search"
-                 value="{{ active_filters.q }}"
-                 placeholder="Ex : 1234-5678, Dupont, Caen">
+          <div class="dossier-search__field">
+            <input class="fr-input"
+                   type="search"
+                   name="q"
+                   id="dossier-search"
+                   value="{{ active_filters.q }}"
+                   placeholder="Ex : 1234-5678, Dupont, Caen">
+            <button type="button"
+                    id="dossier-search-clear"
+                    class="fr-icon-close-line fr-icon--sm"
+                    title="Effacer la recherche"
+                    {% if not active_filters.q %}hidden{% endif %}>
+              <span class="fr-sr-only">Effacer la recherche</span>
+            </button>
+          </div>
           <button type="submit"
                   class="fr-btn"
                   data-event-category="ProjectList"
                   data-event-action="Search">Rechercher</button>
         </div>
-        <button type="button"
-                id="dossier-search-clear"
-                class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-btn--icon-left fr-icon-close-line fr-mt-1w"
-                {% if not active_filters.q %}hidden{% endif %}>Effacer la recherche</button>
       </div>
     </div>
     <div class="filter-line">

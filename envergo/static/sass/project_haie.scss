@@ -1631,9 +1631,41 @@ button.hide-expanded[aria-expanded="true"] {
     padding-bottom: 0.5rem;
   }
 
-  // .fr-btn sets display: inline-flex, which overrides the native [hidden] behaviour.
-  #dossier-search-clear[hidden] {
-    display: none;
+  // Clear button overlaid at the right end of the search input.
+  .dossier-search__field {
+    position: relative;
+    flex: 1;
+
+    .fr-input {
+      padding-right: 2.5rem;
+
+      // Replaced by #dossier-search-clear, which also covers Firefox.
+      &::-webkit-search-cancel-button {
+        display: none;
+      }
+    }
+  }
+
+  #dossier-search-clear {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+    display: flex;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: var(--text-mention-grey);
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--background-default-grey-hover);
+    }
+
+    &[hidden] {
+      display: none;
+    }
   }
 
   .filter-line {
@@ -1660,7 +1692,7 @@ button.hide-expanded[aria-expanded="true"] {
     .filter-line {
       flex-direction: row;
       justify-content: space-between;
-      align-items: center;
+      align-items: end;
     }
 
     .fr-fieldset,
