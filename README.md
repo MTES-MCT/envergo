@@ -558,7 +558,7 @@ Le développement d'une fonctionnalité se déroule classiquement ainsi.
 Deux possibilités existent pour la mise en disponibilité d'un environnement de recette :
 
 - 1/ création d'une « review app » manuellement via scalingo ;
-- 2/ utilisation des environnements de recette permanents `envergo.incubateur.net` ou `haie.incubateur.net`.
+- 2/ utilisation de l'environnement de recette permanent, accessible via `envergo.incubateur.net` ou `haie.incubateur.net`.
 
 Les « review app » peuvent être créées manuellement à l'envi depuis l'interface
 de Scalingo. Une review app est automatiquement supprimée lorsque la Pull Request
