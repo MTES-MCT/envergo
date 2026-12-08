@@ -1,5 +1,3 @@
-{% load static %}
-
 <form id="dossier-filter-form"
       method="get"
       action="{% url 'petition_project_list' %}"
@@ -8,13 +6,12 @@
       hx-trigger="change[target.name !== 'q'] delay:150ms, submit"
       hx-push-url="true">
 
+  <h2 class="fr-sr-only">Filtres</h2>
   <div id="dossier-filters">
     <div class="filter-line">
       <div>
-        <p class="fr-mb-1w">Filtrer la liste :</p>
-
         <fieldset class="fr-segmented fr-segmented--sm">
-          <legend class="fr-hidden">Filtrer par instructeurs</legend>
+          <legend class="fr-segmented__legend">Filtrer la liste :</legend>
           <div class="fr-segmented__elements">
             <div class="fr-segmented__element">
               <input type="radio"
@@ -54,7 +51,7 @@
       </div>
       <div class="fr-input-group" id="dossier-search-group">
         <label for="dossier-search">
-          Rechercher un dossier :
+          Rechercher un dossier :
           <span class="fr-hint-text">N° de dossier, nom du demandeur ou commune</span>
         </label>
         <div class="fr-search-bar fr-mt-1w" role="search">
@@ -63,10 +60,9 @@
                  name="q"
                  id="dossier-search"
                  value="{{ active_filters.q }}"
-                 placeholder="Ex : 1234-5678, Dupont, Caen">
+                 placeholder="Ex : 1234-5678, Dupont, Caen">
           <button type="submit"
                   class="fr-btn"
-                  title="Rechercher"
                   data-event-category="ProjectList"
                   data-event-action="Search">Rechercher</button>
         </div>
@@ -76,12 +72,9 @@
                 {% if not active_filters.q %}hidden{% endif %}>Effacer la recherche</button>
       </div>
     </div>
-    <p class="fr-mb-1w">Catégories à afficher :</p>
-
     <div class="filter-line">
-
       <fieldset class="fr-fieldset">
-
+        <legend class="fr-fieldset__legend">Catégories à afficher :</legend>
         <div class="fr-fieldset__element fr-fieldset__element--inline">
           <div class="fr-checkbox-group">
             <input name="category"

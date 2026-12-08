@@ -1616,6 +1616,21 @@ button.hide-expanded[aria-expanded="true"] {
     max-width: 24rem;
   }
 
+  .fr-segmented__legend,
+  .fr-fieldset__legend {
+    color: inherit;
+    font-weight: 400;
+  }
+
+  .fr-segmented__legend {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+  }
+
+  .fr-fieldset__legend {
+    padding-bottom: 0.5rem;
+  }
+
   // .fr-btn sets display: inline-flex, which overrides the native [hidden] behaviour.
   #dossier-search-clear[hidden] {
     display: none;
