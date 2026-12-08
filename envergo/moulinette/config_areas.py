@@ -1,6 +1,6 @@
 from django.utils.functional import cached_property
 
-from envergo.geodata.models import IntersectingMaps, Zone
+from envergo.geodata.models import Zone
 
 
 class HedgeSettings:
@@ -35,7 +35,7 @@ class HedgeSettings:
 
         values = {}
         for hedge in self.hedges:
-            crossed_maps = maps_by_hedge.get(hedge.id, IntersectingMaps(set(), False))
+            crossed_maps = maps_by_hedge[hedge.id]
 
             hedge_values = [
                 getattr(area, setting)

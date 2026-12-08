@@ -441,11 +441,14 @@ class ZoneManager(models.Manager):
     def find_intersecting_maps(self, lines, map_ids):
         """Find which of the given maps each line crosses, and whether they cover all of it.
 
-        `lines` is a dict of GEOS lines in WGS84. The result keeps the same keys and
-        leaves out the lines that cross no map.
+        `lines` is a dict of GEOS lines in WGS84. The result keeps the same keys. A
+        line crossing no map gets no maps and is not covered.
         """
+        maps_by_line = {}
+        for line_id in lines:
+            maps_by_line[line_id] = IntersectingMaps(set(), False)
         if not lines or not map_ids:
-            return {}
+            return maps_by_line
 
         line_rows = []
         params = []
@@ -490,7 +493,6 @@ class ZoneManager(models.Manager):
             cursor.execute(sql, params)
             rows = cursor.fetchall()
 
-        maps_by_line = {}
         for line_id, crossed_map_ids, fully_covered in rows:
             crossed_maps = IntersectingMaps(set(crossed_map_ids), fully_covered)
             maps_by_line[line_id] = crossed_maps

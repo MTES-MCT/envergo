@@ -32,6 +32,7 @@ ZONE_EAST_OF_A_POLY = Polygon(
 # Hedge lines. The gap lies between zones A and B.
 LINE_IN_A = LineString((3.4, 43.3), (3.6, 43.3), srid=EPSG_WGS84)
 LINE_FROM_A_INTO_GAP = LineString((3.5, 43.7), (3.5, 43.85), srid=EPSG_WGS84)
+LINE_IN_GAP = LineString((3.4, 43.85), (3.6, 43.85), srid=EPSG_WGS84)
 LINE_ACROSS_A_AND_EAST = LineString((4.0, 43.3), (4.2, 43.3), srid=EPSG_WGS84)
 
 
@@ -167,6 +168,14 @@ class TestFindIntersectingMaps:
         )
 
         assert result == {"h1": IntersectingMaps({west_map.id, east_map.id}, True)}
+
+    def test_line_crossing_no_map_gets_no_maps(self):
+        """A line outside every map is kept in the result, crossing nothing."""
+        area_map = make_config_area_map(ZONE_A_POLY)
+
+        result = Zone.objects.find_intersecting_maps({"h1": LINE_IN_GAP}, [area_map.id])
+
+        assert result == {"h1": IntersectingMaps(set(), False)}
 
     def test_maps_not_requested_are_ignored(self):
         """Only the given maps count, whatever else the line crosses."""
