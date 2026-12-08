@@ -501,7 +501,7 @@ class EvaluationAdmin(admin.ModelAdmin):
 
         context = build_regulatory_notice_context(evaluation, moulinette, request)
 
-        if settings.DEBUG and request.GET.get("debug", ""):
+        if request.GET.get("debug", ""):
             return TemplateResponse(
                 request, "evaluations/admin/generate_pdf.html", context
             )
