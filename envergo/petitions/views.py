@@ -127,7 +127,7 @@ def coordinator_followers_qs():
 
 
 # A numéro de dossier as typed by an instructor: digits, maybe with dashes or spaces.
-DOSSIER_NUMBER_QUERY = re.compile(r"[\d\s-]*\d[\d\s-]*")
+DOSSIER_NUMBER_QUERY = re.compile(r"[\s-]*\d[\d\s-]*")
 
 
 class PetitionProjectList(LoginRequiredMixin, ListView):
