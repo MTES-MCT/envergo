@@ -18,8 +18,8 @@ class HedgeSettings:
         self.config = config
         self.hedges = hedges
 
-    def value_by_hedge(self, setting):
-        """Map each hedge id to its value of `setting`, from its area or the department.
+    def values_by_hedge(self, setting):
+        """Map each hedge id to its values of `setting`, from its area or the department.
 
         `setting` is a field name shared by the config and its areas. Overlapping
         areas are a data error. It is reported and the lowest id wins.
@@ -37,9 +37,9 @@ class HedgeSettings:
                 self.report_overlap(hedge.id, setting, setting_areas)
 
             if setting_areas:
-                values[hedge.id] = getattr(setting_areas[0], setting)
+                values[hedge.id] = [getattr(setting_areas[0], setting)]
             else:
-                values[hedge.id] = department_value
+                values[hedge.id] = [department_value]
 
         return values
 

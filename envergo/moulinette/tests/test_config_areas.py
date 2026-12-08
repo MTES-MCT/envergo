@@ -25,8 +25,8 @@ def make_config():
     return DCConfigHaieFactory(prohibition_range=DEPARTMENT_RANGE)
 
 
-class TestValueByHedge:
-    """Tests for HedgeSettings.value_by_hedge()."""
+class TestValuesByHedge:
+    """Tests for HedgeSettings.values_by_hedge()."""
 
     def test_hedge_inside_an_area_takes_the_area_value(self):
         """An area overrides the department value over its zones."""
@@ -34,9 +34,9 @@ class TestValueByHedge:
         ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
         hedge = HedgeFactory()
 
-        values = HedgeSettings(config, [hedge]).value_by_hedge("prohibition_range")
+        values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: AREA_RANGE}
+        assert values == {hedge.id: [AREA_RANGE]}
 
     def test_hedge_outside_every_area_takes_the_department_value(self):
         """Outside every area, the department value applies, not the nearest area's."""
@@ -44,9 +44,9 @@ class TestValueByHedge:
         ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
         hedge = HedgeFactory(latLngs=OUTSIDE_DEFAULT_AREA)
 
-        values = HedgeSettings(config, [hedge]).value_by_hedge("prohibition_range")
+        values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: DEPARTMENT_RANGE}
+        assert values == {hedge.id: [DEPARTMENT_RANGE]}
 
     def test_area_leaving_the_setting_blank_keeps_the_department_value(self):
         """An area only overrides the settings it fills in."""
@@ -54,9 +54,9 @@ class TestValueByHedge:
         ConfigHaieAreaFactory(config=config, prohibition_range=None)
         hedge = HedgeFactory()
 
-        values = HedgeSettings(config, [hedge]).value_by_hedge("prohibition_range")
+        values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: DEPARTMENT_RANGE}
+        assert values == {hedge.id: [DEPARTMENT_RANGE]}
 
     def test_other_config_areas_are_ignored(self):
         """Only the config's own areas apply."""
@@ -65,9 +65,9 @@ class TestValueByHedge:
         ConfigHaieAreaFactory(config=other_config, prohibition_range=AREA_RANGE)
         hedge = HedgeFactory()
 
-        values = HedgeSettings(config, [hedge]).value_by_hedge("prohibition_range")
+        values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: DEPARTMENT_RANGE}
+        assert values == {hedge.id: [DEPARTMENT_RANGE]}
 
     def test_overlapping_areas_keep_the_lowest_id_and_log_an_error(self, caplog):
         """Overlaps are a data error, so the choice must be stable and reported."""
@@ -77,9 +77,9 @@ class TestValueByHedge:
         hedge = HedgeFactory()
 
         with caplog.at_level(logging.ERROR):
-            values = HedgeSettings(config, [hedge]).value_by_hedge("prohibition_range")
+            values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: AREA_RANGE}
+        assert values == {hedge.id: [AREA_RANGE]}
         assert "overlap" in caplog.text
 
     def test_overlap_with_an_area_leaving_the_setting_blank_is_fine(self, caplog):
@@ -90,9 +90,9 @@ class TestValueByHedge:
         hedge = HedgeFactory()
 
         with caplog.at_level(logging.ERROR):
-            values = HedgeSettings(config, [hedge]).value_by_hedge("prohibition_range")
+            values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: AREA_RANGE}
+        assert values == {hedge.id: [AREA_RANGE]}
         assert caplog.text == ""
 
 
@@ -105,7 +105,7 @@ class TestHedgeSettingsQueries:
         ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
 
         with django_assert_num_queries(0):
-            values = HedgeSettings(config, []).value_by_hedge("prohibition_range")
+            values = HedgeSettings(config, []).values_by_hedge("prohibition_range")
 
         assert values == {}
 
@@ -115,7 +115,7 @@ class TestHedgeSettingsQueries:
         hedge = HedgeFactory()
 
         with django_assert_num_queries(1):
-            HedgeSettings(config, [hedge]).value_by_hedge("prohibition_range")
+            HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
     def test_first_read_costs_two_queries(self, django_assert_num_queries):
         """Loading the areas and the spatial lookup, whatever the hedge count."""
@@ -124,14 +124,14 @@ class TestHedgeSettingsQueries:
         hedges = [HedgeFactory() for _ in range(5)]
 
         with django_assert_num_queries(2):
-            HedgeSettings(config, hedges).value_by_hedge("prohibition_range")
+            HedgeSettings(config, hedges).values_by_hedge("prohibition_range")
 
     def test_later_reads_cost_no_query(self, django_assert_num_queries):
         """Every setting reuses the lookup done on first read."""
         config = make_config()
         ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
         hedge_settings = HedgeSettings(config, [HedgeFactory()])
-        hedge_settings.value_by_hedge("prohibition_range")
+        hedge_settings.values_by_hedge("prohibition_range")
 
         with django_assert_num_queries(0):
-            hedge_settings.value_by_hedge("prohibition_range")
+            hedge_settings.values_by_hedge("prohibition_range")
