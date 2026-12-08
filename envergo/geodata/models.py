@@ -1,6 +1,7 @@
 import logging
 from collections import defaultdict
 from datetime import timedelta
+from typing import NamedTuple
 
 from django.conf import settings
 from django.contrib.gis.db import models as gis_models
@@ -353,6 +354,13 @@ class MapImportBatchLine(models.Model):
         return f"Ligne {self.line_number}"
 
 
+class IntersectingMaps(NamedTuple):
+    """The maps a line crosses, and whether together they cover all of it."""
+
+    map_ids: set[int]
+    fully_covered: bool
+
+
 class ZoneManager(models.Manager):
     """Custom manager with helpers for optimizing Zone querying."""
 
@@ -458,6 +466,45 @@ class ZoneManager(models.Manager):
         for point_id, map_id in rows:
             covering_maps[point_id].add(map_id)
         return dict(covering_maps)
+
+    def find_intersecting_maps(self, lines, map_ids):
+        """Map the lines with the maps they are croossing. Also return whether the line is fully covered.
+
+        `lines` maps ids to GEOS lines in WGS84.
+        """
+        if not lines or not map_ids:
+            return {}
+
+        rows_sql = []
+        params = []
+        for line_id, line in lines.items():
+            rows_sql.append("(%s, ST_GeomFromEWKT(%s))")
+            params.extend([line_id, line.ewkt])
+        params.append(map_ids)
+        values_sql = ", ".join(rows_sql)
+
+        # ST_Union only exists for planar geometries, hence the cast
+        sql = f"""
+            WITH lines(line_id, line) AS (VALUES {values_sql})
+            SELECT
+                lines.line_id,
+                array_agg(DISTINCT zone.map_id),
+                ST_Covers(ST_Union(zone.geometry::geometry), lines.line)
+            FROM lines
+            JOIN geodata_zone zone
+                ON zone.map_id = ANY(%s)
+                AND ST_Intersects(zone.geometry, lines.line::geography)
+            GROUP BY lines.line_id, lines.line
+        """
+
+        with connection.cursor() as cursor:
+            cursor.execute(sql, params)
+            rows = cursor.fetchall()
+
+        matches = {}
+        for line_id, crossed_map_ids, fully_covered in rows:
+            matches[line_id] = IntersectingMaps(set(crossed_map_ids), fully_covered)
+        return matches
 
     def find_nearest(self, centroid, map_type, dept_code, max_distance_m):
         """Return the closest zone within ``max_distance_m``, or None.
