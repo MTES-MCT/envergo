@@ -281,6 +281,17 @@ class PetitionProjectList(LoginRequiredMixin, ListView):
         active_filters = self.get_active_filters()
         context["active_filters"] = active_filters
 
+        # Reset search - no js fallback : link with current filters but search
+        clear_search_params = self.request.GET.copy()
+        clear_search_params.pop("q", None)
+        clear_search_params.pop("page", None)
+        clear_search_query = clear_search_params.urlencode()
+        context["clear_search_url"] = (
+            f"{self.request.path}?{clear_search_query}"
+            if clear_search_query
+            else self.request.path
+        )
+
         # if a search has no result, we check if there is "closed" project that is responding to the search criteria.
         context["closed_matches_count"] = 0
         if (
