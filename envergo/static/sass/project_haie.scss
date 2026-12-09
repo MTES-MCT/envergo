@@ -1657,6 +1657,7 @@ button.hide-expanded[aria-expanded="true"] {
     border-radius: 0.25rem;
     background: transparent;
     color: var(--text-mention-grey);
+    text-decoration: none;
     cursor: pointer;
 
     &:hover {

@@ -1790,6 +1790,33 @@ def test_petition_project_list_filter_pagination(haie_coordinator_44, client, si
     assert response.context["page_obj"].paginator.count == 5
 
 
+def test_petition_project_list_search_clear_link(haie_coordinator_44, client, site):
+    """The search clear link drops the query and page, keeping other filters."""
+
+    DCConfigHaieFactory()
+    project_list_url = reverse("petition_project_list")
+    PetitionProjectFactory(
+        demarche_numerique_state=DOSSIER_STATES.prefilled,
+        demarche_numerique_date_depot=timezone.now(),
+    )
+    client.force_login(haie_coordinator_44)
+
+    response = client.get(
+        project_list_url,
+        {"q": "foo", "followed_by": "me", "category": "ru", "show_closed": "1"},
+    )
+    clear_url = response.context["clear_search_url"]
+    assert clear_url.startswith(f"{project_list_url}?")
+    assert "q=" not in clear_url
+    assert "followed_by=me" in clear_url
+    assert "category=ru" in clear_url
+    assert "show_closed=1" in clear_url
+    assert 'id="dossier-search-clear"' in response.content.decode()
+
+    response = client.get(project_list_url, {"q": "foo", "page": "1"})
+    assert response.context["clear_search_url"] == project_list_url
+
+
 def test_petition_project_list_htmx_response(haie_coordinator_44, client, site):
     """HX-Request header returns partial HTML, not a full page."""
 

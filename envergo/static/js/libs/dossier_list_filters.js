@@ -5,7 +5,8 @@
  * interactions, resets form controls on the reset button click, and
  * re-initializes dynamic elements after htmx content swaps.
  *
- * Checkboxes and radios filter on change; the search field only on submit.
+ * Checkboxes and radios filter on change; the search field on submit, or on
+ * Escape when a search is active (clears it).
  */
 (function () {
   "use strict";
@@ -120,11 +121,24 @@
     var search = document.getElementById("dossier-search");
     if (search) {
       search.addEventListener("input", toggleSearchClear);
+
+      // On escape in the input: clear the field and submit
+      // Ensure consistent behavior across browsers
+      search.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        var activeQuery = new URLSearchParams(window.location.search).get("q");
+        if (!activeQuery) return;
+        search.value = "";
+        toggleSearchClear();
+        form.requestSubmit();
+      });
     }
 
     var clear = document.getElementById("dossier-search-clear");
     if (clear) {
-      clear.addEventListener("click", function () {
+      clear.addEventListener("click", function (e) {
+        // The link href is the no-js fallback, and may be stale after htmx swaps.
+        e.preventDefault();
         search.value = "";
         toggleSearchClear();
         search.focus();

@@ -62,13 +62,13 @@
                    id="dossier-search"
                    value="{{ active_filters.q }}"
                    placeholder="Ex : 1234-5678, Dupont, Caen">
-            <button type="button"
-                    id="dossier-search-clear"
-                    class="fr-icon-close-line fr-icon--sm"
-                    title="Effacer la recherche"
-                    {% if not active_filters.q %}hidden{% endif %}>
+            <a href="{{ clear_search_url }}"
+               id="dossier-search-clear"
+               class="fr-icon-close-line fr-icon--sm"
+               title="Effacer la recherche"
+               {% if not active_filters.q %}hidden{% endif %}>
               <span class="fr-sr-only">Effacer la recherche</span>
-            </button>
+            </a>
           </div>
           <button type="submit"
                   class="fr-btn"
