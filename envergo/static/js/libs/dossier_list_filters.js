@@ -149,7 +149,7 @@
   });
 
   document.addEventListener("htmx:afterSwap", function (evt) {
-    if (evt.detail.target.id === "dossier-results") {
+    if (evt.detail.target && evt.detail.target.id === "dossier-results") {
       FollowUpForm.init(evt.detail.target);
       initRowClick(evt.detail.target);
       initAnalyticsTracking(evt.detail.target);

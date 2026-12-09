@@ -5360,6 +5360,52 @@ def test_petition_project_list_search_by_applicant_organization_and_city(
         assert missing.reference not in content, query
 
 
+def test_petition_project_list_search_ignores_dashes_and_apostrophes(
+    haie_coordinator_44, client, site
+):
+    """Dashes and apostrophes match spaces, in the query as in the searched fields."""
+    DCConfigHaieFactory()
+    saint_pardon = _searchable_project(
+        applicant_name="MARTIN Jean-Pierre", city="Saint-Pardon-de-Conques (33210)"
+    )
+    isle = _searchable_project(
+        organization="GAEC de l’Étang", city="L'Isle-Jourdain (32600)"
+    )
+    url = reverse("petition_project_list")
+    client.force_login(haie_coordinator_44)
+
+    for query, found, missing in [
+        ("saint pardon", saint_pardon, isle),
+        ("saint-pardon", saint_pardon, isle),
+        ("jean pierre", saint_pardon, isle),
+        ("l isle", isle, saint_pardon),
+        ("l'isle-jourdain", isle, saint_pardon),
+        ("de l'etang", isle, saint_pardon),
+    ]:
+        content = client.get(url, {"q": query}).content.decode()
+        assert found.reference in content, query
+        assert missing.reference not in content, query
+
+
+def test_petition_project_list_search_words_across_fields(
+    haie_coordinator_44, client, site
+):
+    """Each word of the query may be found in a different field."""
+    DCConfigHaieFactory()
+    martin_caen = _searchable_project(applicant_name="MARTIN Paul", city="Caen")
+    martin_nantes = _searchable_project(applicant_name="MARTIN Luc", city="Nantes")
+    dupre_caen = _searchable_project(applicant_name="DUPRÉ Hélène", city="Caen")
+    client.force_login(haie_coordinator_44)
+
+    content = client.get(
+        reverse("petition_project_list"), {"q": "martin caen"}
+    ).content.decode()
+
+    assert martin_caen.reference in content
+    assert martin_nantes.reference not in content
+    assert dupre_caen.reference not in content
+
+
 def test_petition_project_list_displays_organization_column(
     haie_coordinator_44, client, site
 ):
