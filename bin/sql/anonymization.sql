@@ -113,7 +113,6 @@ UPDATE users_user
 UPDATE evaluations_evaluation
    SET reference = 'REF-' || uid,
        application_number = '',
-       evaluation_file = NULL,
        project_description = '',
        address = '',
        details_md = '',
@@ -136,7 +135,6 @@ UPDATE evaluations_request
        moulinette_url = pg_temp.strip_personal_params(moulinette_url),
        application_number = '',
        project_description = '',
-       additional_data = NULL,
        other_contacts = '';
 
 UPDATE petitions_petitionproject
