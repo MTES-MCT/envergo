@@ -1,77 +1,55 @@
-import logging
-
 from django.utils.functional import cached_property
 
 from envergo.geodata.models import Zone
-
-logger = logging.getLogger(__name__)
 
 
 class HedgeSettings:
     """The settings of a haie config, resolved for each of the given hedges.
 
-    A config area overrides department settings over a geographical area. This
-    class matches hedges (their centroids) with actual local settings.
+    A config area overrides department settings over its map. A hedge takes the
+    value of every area its line crosses. It also takes the department value
+    when part of the line lies outside those areas.
     """
 
     def __init__(self, config, hedges):
         self.config = config
         self.hedges = hedges
 
-    def value_by_hedge(self, setting):
-        """Map each hedge id to its value of `setting`, from its area or the department.
+    def values_by_hedge(self, setting):
+        """Map each hedge id to its values of `setting`.
 
-        `setting` is a field name shared by the config and its areas. Overlapping
-        areas are a data error. It is reported and the lowest id wins.
+        Values come from the areas its line crosses, plus the department when
+        they do not cover it.
+
+        `setting` is a field name shared by the config and its areas. An area
+        leaving it blank does not count.
         """
         department_value = getattr(self.config, setting)
+        setting_areas = [
+            area for area in self.areas if getattr(area, setting) is not None
+        ]
+
+        lines = {hedge.id: hedge.geos_geometry for hedge in self.hedges}
+        area_map_ids = [area.map_id for area in setting_areas]
+        maps_by_hedge = Zone.objects.find_intersecting_maps(lines, area_map_ids)
 
         values = {}
         for hedge in self.hedges:
-            covering_areas = self.covering_areas_by_hedge.get(hedge.id, [])
-            setting_areas = [
-                area for area in covering_areas if getattr(area, setting) is not None
+            crossed_maps = maps_by_hedge[hedge.id]
+
+            hedge_values = [
+                getattr(area, setting)
+                for area in setting_areas
+                if area.map_id in crossed_maps.map_ids
             ]
+            if not crossed_maps.fully_covered:
+                hedge_values.append(department_value)
 
-            if len(setting_areas) > 1:
-                self.report_overlap(hedge.id, setting, setting_areas)
-
-            if setting_areas:
-                values[hedge.id] = getattr(setting_areas[0], setting)
-            else:
-                values[hedge.id] = department_value
+            values[hedge.id] = hedge_values
 
         return values
 
-    def report_overlap(self, hedge_id, setting, areas):
-        """Log areas that set the same setting over one hedge, which Sentry receives."""
-        logger.error(
-            "Config areas %s overlap on hedge %s for setting %s in config %s",
-            [area.id for area in areas],
-            hedge_id,
-            setting,
-            self.config.id,
-        )
-
     @cached_property
-    def covering_areas_by_hedge(self):
-        """Each hedge id's covering areas, lowest id first.
-
-        Hedges outside every area are absent. One query loads the areas and one
-        finds those covering every hedge, whatever the number of settings read.
-        """
-        if not self.hedges:
-            return {}
-
-        areas = list(self.config.areas.order_by("id"))
-        if not areas:
-            return {}
-
-        centroids = {hedge.id: hedge.geos_centroid for hedge in self.hedges}
-        area_map_ids = [area.map_id for area in areas]
-        map_ids_by_hedge = Zone.objects.find_covering_maps(centroids, area_map_ids)
-
-        return {
-            hedge_id: [area for area in areas if area.map_id in map_ids]
-            for hedge_id, map_ids in map_ids_by_hedge.items()
-        }
+    def areas(self):
+        """The config's areas, loaded once whatever the number of settings read."""
+        return list(self.config.areas.order_by("id"))

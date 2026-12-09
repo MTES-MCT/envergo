@@ -2,6 +2,7 @@ import inspect
 import logging
 import secrets
 from datetime import date, datetime, timedelta
+from itertools import chain
 from os.path import splitext
 from urllib.parse import urlparse
 
@@ -961,7 +962,8 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
             return self.config.prohibition_period
 
         hedge_settings = HedgeSettings(self.config, hedges_to_remove)
-        periods = hedge_settings.value_by_hedge("prohibition_period").values()
+        periods_by_hedge = hedge_settings.values_by_hedge("prohibition_period")
+        periods = chain.from_iterable(periods_by_hedge.values())
         return ProhibitionPeriod.covering(periods)
 
     def has_view_permission(self, user):
