@@ -25,6 +25,12 @@ def evalenv_criteria(france_map):  # noqa
             activation_map=france_map,
         ),
         CriterionFactory(
+            title="ICPE",
+            regulation=evalenv,
+            evaluator="envergo.moulinette.regulations.evalenv.ICPE",
+            activation_map=france_map,
+        ),
+        CriterionFactory(
             title="EE",
             regulation=n2000,
             evaluator="envergo.moulinette.regulations.natura2000.EvalEnv",
@@ -63,6 +69,34 @@ def test_ein_if_evalenv_systematique():
 
 def test_ein_if_evalenv_cas_par_cas():
     moulinette = _moulinette(40000, zone_u="oui")
+
+    assert moulinette.eval_env.emprise.result == "cas_par_cas"
+    assert moulinette.natura2000.eval_env.result_code == "soumis_cas_par_cas"
+    assert moulinette.natura2000.eval_env.result == "soumis"
+    assert moulinette.natura2000.result == "soumis"
+
+
+def test_no_ein_if_evalenv_cas_par_cas_icpe():
+    icpe_fields = {
+        "evalenv_icpe-activate": "on",
+        "evalenv_icpe-icpe_projet": "creation",
+        "evalenv_icpe-icpe_regime": "enregistrement",
+    }
+    moulinette = _moulinette(5, **icpe_fields)
+
+    assert moulinette.eval_env.result == "cas_par_cas_icpe"
+    assert moulinette.natura2000.eval_env.result_code == "non_soumis"
+    assert moulinette.natura2000.eval_env.result == "non_soumis"
+    assert moulinette.natura2000.result == "non_soumis"
+
+
+def test_ein_if_evalenv_cas_par_cas_even_with_icpe_e():
+    icpe_fields = {
+        "evalenv_icpe-activate": "on",
+        "evalenv_icpe-icpe_projet": "creation",
+        "evalenv_icpe-icpe_regime": "enregistrement",
+    }
+    moulinette = _moulinette(40000, zone_u="oui", **icpe_fields)
 
     assert moulinette.eval_env.emprise.result == "cas_par_cas"
     assert moulinette.natura2000.eval_env.result_code == "soumis_cas_par_cas"
