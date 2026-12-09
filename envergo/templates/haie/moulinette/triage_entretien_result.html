@@ -9,9 +9,9 @@
     <h1>Entretien de haies ou d’alignements d’arbres</h1>
 
     <div class="fr-alert fr-alert--warning fr-mb-3w">
-      {% if config.prohibition_range %}
+      {% if config.prohibition_period %}
         <p>
-          L’arrachage, l’entretien, la taille et la coupe à blanc de haies sont interdits {{ config.prohibition_range_display }} inclus, car cette période correspond à la nidification des oiseaux.
+          L’arrachage, l’entretien, la taille et la coupe à blanc de haies sont interdits {{ config.prohibition_period.display }}, car cette période correspond à la nidification des oiseaux.
         </p>
       {% else %}
         <p>

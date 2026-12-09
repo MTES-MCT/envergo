@@ -23,8 +23,10 @@ from model_utils import Choices, FieldTracker
 from envergo.evaluations.models import generate_reference
 from envergo.geodata.models import Department
 from envergo.hedges.models import HedgeCategory, HedgeData
+from envergo.moulinette.config_areas import HedgeSettings
 from envergo.moulinette.forms import TriageFormHaie
 from envergo.moulinette.models import MoulinetteHaie, MoulinetteHaieUrlMixin, Regulation
+from envergo.moulinette.prohibition_period import ProhibitionPeriod
 from envergo.moulinette.utils import MoulinetteUrl
 from envergo.petitions.demarche_numerique.models import Dossier
 from envergo.petitions.services import (
@@ -947,6 +949,20 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
         # use the HedgeData object instead of the uuid to emulate a form like behavior usually used by the moulinette
         data["haies"] = self.hedge_data
         return data
+
+    @cached_property
+    def prohibition_period(self):
+        """The prohibition period covering every hedge this project removes, or None.
+
+        Without hedges to remove, the department period applies.
+        """
+        hedges_to_remove = self.hedge_data.hedges_to_remove()
+        if not hedges_to_remove:
+            return self.config.prohibition_period
+
+        hedge_settings = HedgeSettings(self.config, hedges_to_remove)
+        periods = hedge_settings.value_by_hedge("prohibition_period").values()
+        return ProhibitionPeriod.covering(periods)
 
     def has_view_permission(self, user):
         """User has view permission on project, according to
