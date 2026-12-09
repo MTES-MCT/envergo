@@ -204,12 +204,20 @@ class PetitionProjectList(LoginRequiredMixin, ListView):
         if not query:
             return queryset
 
-        condition = (
-            Q(reference__icontains=query)
-            | Q(applicant_name__unaccent__icontains=query)
-            | Q(organization__unaccent__icontains=query)
-            | Q(city__unaccent__icontains=query)
-        )
+        condition = Q(reference__icontains=query)
+
+        # Split the search text into pure alphanumeric words to allow separator omission
+        # (e.g. "saint pardon" finds "Saint-Pardon-De-Conques")
+        words = "".join(c if c.isalnum() else " " for c in query).split()
+        if words:
+            words_condition = Q()
+            for word in words:
+                words_condition &= (
+                    Q(applicant_name__unaccent__icontains=word)
+                    | Q(organization__unaccent__icontains=word)
+                    | Q(city__unaccent__icontains=word)
+                )
+            condition |= words_condition
         # A numéro de dossier as typed by an instructor: digits, maybe with dashes or spaces.
         digits = "".join(query.split()).replace("-", "")
         if digits.isdecimal():

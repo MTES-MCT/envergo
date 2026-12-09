@@ -46,6 +46,9 @@
 {% block after-content %}{% endblock %}
 
 {% block extra_js %}
+  {# Back/forward reloads the page instead of restoring a snapshot that may contain the loading spinner. #}
+  <meta name="htmx-config"
+        content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true}'>
   <script defer src="{% static 'htmx.org/dist/htmx.min.js' %}"></script>
   <script defer src="{% static 'js/libs/follow_up_form.js' %}"></script>
   <script defer src="{% static 'js/libs/data_event_attributes_analytics.js' %}"></script>
