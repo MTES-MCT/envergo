@@ -849,7 +849,13 @@ ICPE_CAS_PAR_CAS_ACTIONS = {
         "pc_icpe_e",
         "non_depot_lse",
     },
-    TO_SUBTRACT: {"depot_dossier_lse", "mention_arrete_lse", "depot_pac_lse"},
+    TO_SUBTRACT: {
+        "depot_dossier_lse",
+        "mention_arrete_lse",
+        "depot_pac_lse",
+        "depot_ein",
+        "pc_ein",
+    },
 }
 
 ICPE_NON_SOUMIS_ACTIONS = {
@@ -910,10 +916,7 @@ class ICPE(ActionsToTakeMixin, SelfDeclarationMixin, CriterionEvaluator):
 
     CODE_TO_ACTIONS_TO_TAKE_MATRIX = {
         "cas_par_cas": ICPE_CAS_PAR_CAS_ACTIONS,
-        "cas_par_cas_modif": {
-            **ICPE_CAS_PAR_CAS_ACTIONS,
-            TO_SUBTRACT: ICPE_CAS_PAR_CAS_ACTIONS[TO_SUBTRACT] | {"pc_ein"},
-        },
+        "cas_par_cas_modif": ICPE_CAS_PAR_CAS_ACTIONS,
         "non_soumis_declaration_creation": ICPE_NON_SOUMIS_DECLARATION_ACTIONS,
         "non_soumis_declaration_modif": {
             **ICPE_NON_SOUMIS_DECLARATION_ACTIONS,

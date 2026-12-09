@@ -177,6 +177,8 @@ class TestCasParCasIcpeActions:
         ActionToTakeFactory(slug="pc_cas_par_cas", target="instructor")
         ActionToTakeFactory(slug="depot_dossier_icpe", target="petitioner")
         ActionToTakeFactory(slug="pc_icpe_e", target="instructor")
+        ActionToTakeFactory(slug="depot_ein", target="instructor")
+        ActionToTakeFactory(slug="depot_ein", target="petitioner")
 
         data = mouais_data_with_icpe(500, "creation", "enregistrement")
         moulinette = MoulinetteAmenagement(data)
@@ -185,11 +187,14 @@ class TestCasParCasIcpeActions:
         slugs = self.action_slugs(moulinette)
         assert "depot_cas_par_cas" not in slugs
         assert "pc_cas_par_cas" not in slugs
+        assert "depot_ein" not in slugs
 
     def test_depot_cas_par_cas_present_when_other_criterion(self):
         """cas_par_cas (from Emprise) -> depot_cas_par_cas IS in actions."""
         ActionToTakeFactory(slug="depot_cas_par_cas", target="petitioner")
         ActionToTakeFactory(slug="pc_cas_par_cas", target="instructor")
+        ActionToTakeFactory(slug="depot_ein", target="instructor")
+        ActionToTakeFactory(slug="depot_ein", target="petitioner")
 
         data = mouais_data(10000, emprise=10000)
         del data["data"]["zone_u"]
@@ -198,6 +203,7 @@ class TestCasParCasIcpeActions:
         assert moulinette.eval_env.result == "cas_par_cas"
         slugs = self.action_slugs(moulinette)
         assert "depot_cas_par_cas" in slugs
+        assert "depot_ein" not in slugs
 
     def test_depot_cas_par_cas_present_when_icpe_plus_other(self):
         """cas_par_cas (ICPE + Emprise) -> depot_cas_par_cas IS in actions."""
