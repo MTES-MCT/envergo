@@ -103,9 +103,9 @@
               {% empty %}
                 <tr>
                   <td colspan="7">
-                    Aucun dossier à afficher
+                    Aucun dossier à afficher.
                     {% if closed_matches_count %}
-                      — {{ closed_matches_count }} dossier{{ closed_matches_count|pluralize }} clos correspond{{ closed_matches_count|pluralize:"ent" }} à votre recherche :
+                      {{ closed_matches_count }} dossier{{ closed_matches_count|pluralize }} clos correspond{{ closed_matches_count|pluralize:"ent" }} à votre recherche :
                       <a href="{% querystring show_closed=1 page=None %}"
                          hx-get="{% querystring show_closed=1 page=None %}"
                          hx-target="#dossier-results"
