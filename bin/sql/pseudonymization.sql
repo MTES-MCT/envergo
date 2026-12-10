@@ -51,6 +51,24 @@ LANGUAGE sql IMMUTABLE AS $$
         '[?&](?=#|$)', '')
 $$;
 
+-- This is the hardest part to keep up to date.
+-- Removes the personal keys of a free-form JSON object (event metadata,
+-- result snapshot payloads): raw form dumps (form error events), feedback
+-- contacts and messages, email addresses, locations (including the hedge
+-- centroid), addresses, dossier references, PACAGE numbers and hedge
+-- identifiers.
+CREATE FUNCTION pg_temp.strip_personal_keys(obj jsonb) RETURNS jsonb
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT COALESCE(
+        (SELECT jsonb_object_agg(key, value)
+           FROM jsonb_each(obj)
+          WHERE key NOT IN ('lat', 'lng', 'address', 'project_reference',
+                            'data', 'contact', 'message', 'email', 'haies',
+                            'lnglat_centroide_haie_detruite')
+            AND key !~* 'pacage'),
+        '{}')
+$$;
+
 -- Salted id of the ~500 m grid cell of each located event, computed while the
 -- coordinates still exist. anonymization.sql writes it into the metadata; in
 -- pseudonymization mode the table is dropped with the session, unused.
@@ -65,21 +83,10 @@ SELECT e.id,
    AND e.metadata ->> 'lng' ~ '^-?[0-9]+(\.[0-9]+)?$'
    AND e.metadata ->> 'lat' ~ '^-?[0-9]+(\.[0-9]+)?$';
 
--- This is the hardest part to keep up to date.
--- Event metadata is free-form: raw form dumps (form error events), feedback
--- contacts and messages, email addresses, locations (including the hedge
--- centroid), PACAGE numbers and hedge identifiers are removed, and urls lose
--- their personal parameters. PACAGE keys are matched by pattern: some
--- arrive mangled from urls (e.g. ';numero_pacage').
+-- Event metadata is free-form: it loses its personal keys, and its urls their
+-- personal parameters.
 UPDATE analytics_event
-   SET metadata = COALESCE(
-           (SELECT jsonb_object_agg(key, value)
-              FROM jsonb_each(metadata)
-             WHERE key NOT IN ('lat', 'lng', 'address', 'data', 'contact',
-                               'message', 'email', 'haies',
-                               'lnglat_centroide_haie_detruite')
-               AND key !~* 'pacage'),
-           '{}')
+   SET metadata = pg_temp.strip_personal_keys(metadata)
  WHERE jsonb_typeof(metadata) = 'object';
 
 UPDATE analytics_event

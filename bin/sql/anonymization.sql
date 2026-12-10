@@ -125,8 +125,13 @@ UPDATE evaluations_evaluation
 
 UPDATE evaluations_evaluationversion SET content = '', message = '';
 
+-- Payloads keep the simulation data, without its personal keys.
 UPDATE evaluations_evaluationsnapshot
-   SET payload = '{}',
+   SET payload = CASE
+           WHEN jsonb_typeof(payload) = 'object'
+               THEN pg_temp.strip_personal_keys(payload)
+           ELSE '{}'::jsonb
+       END,
        moulinette_url = pg_temp.strip_personal_params(moulinette_url);
 
 UPDATE evaluations_request
@@ -153,10 +158,6 @@ UPDATE petitions_simulation
    SET moulinette_url = pg_temp.strip_personal_params(moulinette_url),
        comment = '';
 
-UPDATE petitions_resultsnapshot
-   SET payload = '{}',
-       moulinette_url = pg_temp.strip_personal_params(moulinette_url);
-
 UPDATE petitions_statuslog SET update_comment = '', applicant_message = '';
 
 UPDATE hedges_hedgedata SET data = '[]';
@@ -170,6 +171,20 @@ UPDATE petitions_petitionproject p
    SET hedge_data_id = h.new_id
   FROM hedge_ids h
  WHERE p.hedge_data_id = h.old_id;
+
+-- Payloads keep the simulation data, without its personal keys, and the link
+-- to their hedge data under its new id.
+UPDATE petitions_resultsnapshot r
+   SET payload = CASE
+           WHEN jsonb_typeof(r.payload) <> 'object' THEN '{}'::jsonb
+           WHEN h.new_id IS NULL THEN pg_temp.strip_personal_keys(r.payload)
+           ELSE pg_temp.strip_personal_keys(r.payload)
+                || jsonb_build_object('haies', h.new_id::text)
+       END,
+       moulinette_url = pg_temp.strip_personal_params(r.moulinette_url)
+  FROM petitions_resultsnapshot r2
+  LEFT JOIN hedge_ids h ON h.old_id::text = r2.payload ->> 'haies'
+ WHERE r2.id = r.id;
 
 UPDATE hedges_hedgedata d
    SET id = h.new_id
