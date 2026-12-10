@@ -2,20 +2,13 @@ import logging
 
 from envergo.geodata.models import MAP_TYPES, Zone
 from envergo.hedges.models import HedgeTypeBase, HedgeTypeFactory
+from envergo.moulinette.compensation_coefficients import (
+    COEFF_KEY,
+    DENSITY_THRESHOLD_KEY,
+)
 from envergo.utils.fields import get_human_readable_value
 
 logger = logging.getLogger(__name__)
-
-# Maps (hedge_category, density_level) to the official coefficient key name.
-# Coefficient key names follow the numbering of the instruction technique sent to prefects.
-COEFF_KEY = {
-    ("buissonnante", "HD"): "R1_buissonnante_HD",
-    ("buissonnante", "LD"): "R2_buissonnante_LD",
-    ("arbustive", "HD"): "R3_arbustive_HD",
-    ("arbustive", "LD"): "R4_arbustive_LD",
-    ("arboree", "HD"): "R5_arboree_HD",
-    ("arboree", "LD"): "R6_arboree_LD",
-}
 
 # Missing types (degradee, alignement) have no RU coefficient.
 HEDGE_TYPE_TO_COEFF_CATEGORY = {
@@ -158,7 +151,7 @@ def compute_hedge_data(hedge, zone_id, zone_config, density_400):
         )
         return _unresolved_hedge_record(hedge, zone_id)
 
-    x_densite = zone_config.get("X_densite", 0.0)
+    x_densite = zone_config.get(DENSITY_THRESHOLD_KEY, 0.0)
     high_density = density_400 >= x_densite
     density_key = "HD" if high_density else "LD"
 

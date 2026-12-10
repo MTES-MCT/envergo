@@ -227,6 +227,16 @@ def test_config_area_rejects_an_invalid_prohibition_range():
     ]
 
 
+def test_config_area_rejects_invalid_compensation_coefficients():
+    """An area’s coefficients go through the coefficients validator."""
+    area = ConfigHaieAreaFactory.build(compensation_coefficients={"X_densite": 60})
+
+    with pytest.raises(ValidationError) as exc_info:
+        area.clean_fields()
+
+    assert "compensation_coefficients" in exc_info.value.message_dict
+
+
 def test_regulation_with_map_factory_can_create_a_location_centric_map(
     france_map,  # noqa
 ):

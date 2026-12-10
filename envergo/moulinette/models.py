@@ -69,6 +69,9 @@ from envergo.hedges.models import (
     HedgeList,
     HedgeTypeFactory,
 )
+from envergo.moulinette.compensation_coefficients import (
+    validate_compensation_coefficients,
+)
 from envergo.moulinette.fields import (
     CriterionEvaluatorChoiceField,
     RegulationEvaluatorChoiceField,
@@ -1363,6 +1366,13 @@ class ConfigHaie(ConfigBase):
         default=False,
         help_text="Activer si un zonage spécifique au régime unique est défini pour ce département.",
     )
+    compensation_coefficients = models.JSONField(
+        "Coefficients de compensation",
+        help_text="Seuil de densité X_densite et coefficients R1 à R6 du régime unique.",
+        null=True,
+        blank=True,
+        validators=[validate_compensation_coefficients],
+    )
 
     aa_l3503_handling = models.CharField(
         "Prise en compte des AA L350-3",
@@ -1617,6 +1627,13 @@ class ConfigHaieArea(models.Model):
         null=True,
         blank=True,
         validators=[validate_prohibition_range],
+    )
+    compensation_coefficients = models.JSONField(
+        "Coefficients de compensation",
+        help_text="Laisser vide pour appliquer les coefficients du département.",
+        null=True,
+        blank=True,
+        validators=[validate_compensation_coefficients],
     )
 
     class Meta:
