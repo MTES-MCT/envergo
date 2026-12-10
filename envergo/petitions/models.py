@@ -33,6 +33,7 @@ from envergo.petitions.services import (
     declaration_receipt_message,
     dossier_state_changed_outside_guh_alert,
     dossier_submission_alert,
+    get_field_data_from_dn_dossier,
     log_dossier_submission_event,
     update_demarche_numerique_status,
 )
@@ -613,6 +614,24 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
         blank=True,
         verbose_name="Instructeurs suivant le projet",
     )
+    applicant_name = models.CharField(
+        "Nom du pétitionnaire",
+        help_text="Copié depuis « Démarche numérique » à chaque synchronisation.",
+        max_length=512,
+        blank=True,
+    )
+    organization = models.CharField(
+        "Nom de la structure",
+        help_text="Copié depuis « Démarche numérique » à chaque synchronisation.",
+        max_length=512,
+        blank=True,
+    )
+    city = models.CharField(
+        "Commune du projet",
+        help_text="Copiée depuis « Démarche numérique » à chaque synchronisation.",
+        max_length=512,
+        blank=True,
+    )
     latest_petitioner_msg = models.DateTimeField(
         verbose_name="Date du dernier message pétitionnaire",
         null=True,
@@ -799,6 +818,7 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
             elif changed_outside:
                 self.schedule_outside_change_alert(fetched_dossier)
 
+            self.refresh_search_fields()
             self.save()
 
     def reload_with_lock(self):
@@ -816,7 +836,28 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
         with transaction.atomic():
             self.reload_with_lock()
             self.update_demarche_numerique_cache(fetched_dossier)
+            self.refresh_search_fields()
             self.save()
+
+    def refresh_search_fields(self):
+        """Copy the pétitionnaire name, the structure and the commune from the cached dossier.
+
+        They are displayed and searched in the dossier list. The structure and the commune
+        are read with the config valid at the dossier's date.
+        """
+        dossier = self.prefetched_dossier
+        config = self.config
+        dn_config = config.demarche_numerique_config if config else None
+
+        def read_field(field_name):
+            if not (dossier and dn_config):
+                return ""
+            item = get_field_data_from_dn_dossier(field_name, dn_config, dossier)
+            return (item.value if item else None) or ""
+
+        self.applicant_name = (dossier.applicant_name if dossier else None) or ""
+        self.organization = read_field("organization")
+        self.city = read_field("city")
 
     def record_submission(self, fetched_dossier: dict):
         """Apply the dépôt of the dossier to the project."""

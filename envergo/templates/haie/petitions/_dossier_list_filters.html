@@ -1,77 +1,87 @@
-{% load static %}
-
 <form id="dossier-filter-form"
       method="get"
       action="{% url 'petition_project_list' %}"
       hx-get="{% url 'petition_project_list' %}"
       hx-target="#dossier-results"
-      hx-trigger="change delay:150ms"
+      hx-trigger="change[target.name !== 'q'] delay:150ms, submit"
       hx-push-url="true">
 
+  <h2 class="fr-sr-only">Filtres</h2>
   <div id="dossier-filters">
-
-    <p class="fr-mb-1w">Filtrer la liste :</p>
-
-    <div class="filter-line fr-mb-3w">
-
-      <fieldset class="fr-segmented fr-segmented--sm">
-        <legend class="fr-hidden">Filtrer par instructeurs</legend>
-
-        <div class="fr-segmented__elements">
-          <div class="fr-segmented__element">
-            <input type="radio"
-                   name="followed_by"
-                   value="off"
-                   id="followed-by-off"
-                   {% if active_filters.followed_by == "off" %}checked{% endif %}
-                   data-event-category="ProjectList"
-                   data-event-action="FilterFollowedBy"
-                   data-event-name="FollowedOff">
-            <label class="fr-label" for="followed-by-off">Tous les dossiers</label>
+    <div class="filter-line">
+      <div>
+        <fieldset class="fr-segmented fr-segmented--sm">
+          <legend class="fr-segmented__legend">Filtrer la liste :</legend>
+          <div class="fr-segmented__elements">
+            <div class="fr-segmented__element">
+              <input type="radio"
+                     name="followed_by"
+                     value="off"
+                     id="followed-by-off"
+                     {% if active_filters.followed_by == "off" %}checked{% endif %}
+                     data-event-category="ProjectList"
+                     data-event-action="FilterFollowedBy"
+                     data-event-name="FollowedOff">
+              <label class="fr-label" for="followed-by-off">Tous les dossiers</label>
+            </div>
+            <div class="fr-segmented__element">
+              <input type="radio"
+                     name="followed_by"
+                     value="me"
+                     id="followed-by-me"
+                     {% if active_filters.followed_by == "me" %}checked{% endif %}
+                     data-event-category="ProjectList"
+                     data-event-action="FilterFollowedBy"
+                     data-event-name="FollowedByMe">
+              <label class="fr-label" for="followed-by-me">Mes dossiers suivis</label>
+            </div>
+            <div class="fr-segmented__element">
+              <input type="radio"
+                     name="followed_by"
+                     value="nobody"
+                     id="followed-by-nobody"
+                     {% if active_filters.followed_by == "nobody" %}checked{% endif %}
+                     data-event-category="ProjectList"
+                     data-event-action="FilterFollowedBy"
+                     data-event-name="FollowedByNobody">
+              <label class="fr-label" for="followed-by-nobody">Dossiers sans coordonnateur</label>
+            </div>
           </div>
-          <div class="fr-segmented__element">
-            <input type="radio"
-                   name="followed_by"
-                   value="me"
-                   id="followed-by-me"
-                   {% if active_filters.followed_by == "me" %}checked{% endif %}
-                   data-event-category="ProjectList"
-                   data-event-action="FilterFollowedBy"
-                   data-event-name="FollowedByMe">
-            <label class="fr-label" for="followed-by-me">Mes dossiers suivis</label>
+        </fieldset>
+      </div>
+      <div class="fr-input-group" id="dossier-search-group">
+        <label for="dossier-search">
+          Rechercher un dossier :
+          <span class="fr-hint-text">N° de dossier, nom du demandeur ou commune</span>
+        </label>
+        <div class="fr-search-bar fr-mt-1w" role="search">
+          <div class="dossier-search__field">
+            <input class="fr-input"
+                   type="search"
+                   name="q"
+                   id="dossier-search"
+                   value="{{ active_filters.q }}"
+                   placeholder="Ex : 1234-5678, Dupont, Caen">
+            <a href="{{ clear_search_url }}"
+               id="dossier-search-clear"
+               class="fr-icon-close-line fr-icon--sm"
+               title="Effacer la recherche"
+               {% if not active_filters.q %}hidden{% endif %}>
+              <span class="fr-sr-only">Effacer la recherche</span>
+            </a>
           </div>
-          <div class="fr-segmented__element">
-            <input type="radio"
-                   name="followed_by"
-                   value="nobody"
-                   id="followed-by-nobody"
-                   {% if active_filters.followed_by == "nobody" %}checked{% endif %}
-                   data-event-category="ProjectList"
-                   data-event-action="FilterFollowedBy"
-                   data-event-name="FollowedByNobody">
-            <label class="fr-label" for="followed-by-nobody">Dossiers sans coordonnateur</label>
-          </div>
+          <button type="submit"
+                  class="fr-btn"
+                  data-event-category="ProjectList"
+                  data-event-action="SearchProject">Rechercher</button>
         </div>
-      </fieldset>
-
-      <div class="fr-checkbox-group" id="show-closed-dossiers-group">
-        <input type="checkbox"
-               name="show_closed"
-               value="1"
-               id="show-closed-dossiers"
-               {% if active_filters.show_closed %}checked{% endif %}>
-        <label class="fr-label" for="show-closed-dossiers">Afficher les dossiers clos</label>
       </div>
     </div>
-
-    <p class="fr-mb-1w">Catégories à afficher :</p>
-
-    <div class="filter-line fr-mb-3w">
-
+    <div class="filter-line">
       <fieldset class="fr-fieldset">
-
+        <legend class="fr-fieldset__legend">Catégories à afficher :</legend>
         <div class="fr-fieldset__element fr-fieldset__element--inline">
-          <div class="fr-checkbox-group">
+          <div class="fr-checkbox-group fr-checkbox-group--sm">
             <input name="category"
                    value="ru"
                    id="category-ru"
@@ -81,7 +91,7 @@
           </div>
         </div>
         <div class="fr-fieldset__element fr-fieldset__element--inline">
-          <div class="fr-checkbox-group">
+          <div class="fr-checkbox-group fr-checkbox-group--sm">
             <input name="category"
                    value="l350_3"
                    id="category-aa"
@@ -91,7 +101,7 @@
           </div>
         </div>
         <div class="fr-fieldset__element fr-fieldset__element--inline">
-          <div class="fr-checkbox-group">
+          <div class="fr-checkbox-group fr-checkbox-group--sm">
             <input name="category"
                    value="hru"
                    id="category-hru"
@@ -101,7 +111,15 @@
           </div>
         </div>
       </fieldset>
-
+      <div class="fr-checkbox-group fr-checkbox-group--sm"
+           id="show-closed-dossiers-group">
+        <input type="checkbox"
+               name="show_closed"
+               value="1"
+               id="show-closed-dossiers"
+               {% if active_filters.show_closed %}checked{% endif %}>
+        <label class="fr-label" for="show-closed-dossiers">Afficher les dossiers clos</label>
+      </div>
       <div class="form-actions">
         <a href="{% url 'petition_project_list' %}"
            id="reset-filters"

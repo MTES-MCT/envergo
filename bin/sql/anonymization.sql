@@ -147,7 +147,10 @@ UPDATE petitions_petitionproject
        demarche_numerique_prefill_url = NULL,
        dn_archive = NULL,
        instructor_free_mention = '',
-       instructor_private_mention = '';
+       instructor_private_mention = '',
+       applicant_name = '',
+       organization = '',
+       city = '';
 
 UPDATE petitions_simulation
    SET moulinette_url = pg_temp.strip_personal_params(moulinette_url),
