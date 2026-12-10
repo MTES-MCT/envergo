@@ -186,10 +186,19 @@ UPDATE urlmappings_urlmapping SET url = pg_temp.strip_personal_params(url);
 
 -- One salt per run: visitors stay countable within a copy, but no value
 -- matches a real cookie or email hash.
+  WITH s AS MATERIALIZED (SELECT gen_random_uuid()::text AS salt)
 UPDATE analytics_event e
    SET session_key = md5(e.session_key || s.salt),
        unique_id = md5(e.unique_id || s.salt)
-  FROM (SELECT gen_random_uuid()::text AS salt) s;
+  FROM s;
+
+-- Located events keep the salted id of their ~500 m grid cell (computed by
+-- pseudonymization.sql before the coordinates are removed): projects stay
+-- countable per location within a copy, without exposing the location.
+UPDATE analytics_event e
+   SET metadata = jsonb_set(e.metadata, '{france_500_grid_cell}', to_jsonb(g.grid_cell))
+  FROM pg_temp.event_grid_cell g
+ WHERE g.id = e.id;
 
 -- Prefectural orders live in a public-read bucket: the path is the secret.
 UPDATE petitions_statuslog SET prefectural_order = '';
