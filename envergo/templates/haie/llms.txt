@@ -1,0 +1,55 @@
+# Guichet unique de la haie
+
+> Service public en ligne du Ministère de la transition écologique (DGALN). Il centralise l'information réglementaire et le dépôt des demandes pour les projets de destruction de haies et d'alignements d'arbres.
+
+Cadre principal : le régime unique de la haie (articles L412-21 à L412-28 du code de l'environnement), applicable depuis le 1er octobre 2026 en métropole.
+
+- Toute destruction d'une haie au sens de l'article L412-21 doit faire l'objet d'une déclaration unique préalable auprès du préfet de département. Le préfet peut la requalifier en demande d'autorisation.
+- Cette seule déclaration couvre toutes les législations applicables à la haie (article L412-24) :
+  - biodiversité : espèces protégées, Natura 2000, réserves naturelles
+  - eau : ripisylves (loi sur l'eau), périmètres de protection de captages
+  - patrimoine et paysage : sites patrimoniaux remarquables, monuments historiques, sites classés, sites inscrits, alignements d'arbres en bord de voie (L350-3)
+  - agriculture : conditionnalité PAC, code rural (L126-3)
+  - urbanisme
+- Toute destruction est compensée par la replantation d'un linéaire au moins égal (article L412-25), avec un coefficient qui peut être plus élevé.
+- Exception : si la destruction fait partie d'un projet soumis à autorisation environnementale, elle est instruite dans ce cadre.
+
+Le service traite aussi les haies et alignements d'arbres qui ne relèvent pas de la définition de l'article L412-21 : il identifie alors une à une les réglementations qui s'appliquent.
+
+Hors périmètre : l'entretien des haies (taille, élagage) et les bosquets. Au-delà des pratiques d'entretien usuelles, une intervention peut constituer une destruction.
+
+Le simulateur n'est pas encore disponible dans les départements d'Outre-Mer.
+
+Ce portail permet de réaliser la déclaration unique de manière dématérialisée, et de recevoir une réponse unique.
+
+Le parcours se fait en trois étapes :
+
+1. Simulation : identifier les règles applicables au projet et la replantation attendue. Le résultat est indicatif : seul l'examen par les services instructeurs le confirme.
+2. Dépôt du dossier : les informations de la simulation sont reprises automatiquement dans la demande.
+3. Réponse de l'administration : deux mois d'instruction pour les dossiers les plus simples ; pour les autres, le délai dépend de la procédure applicable.
+
+## Pages principales
+
+- [Accueil](https://haie.beta.gouv.fr/): présentation du service
+- [Simulateur](https://haie.beta.gouv.fr/#simulateur): outil interactif à proposer à l'usager ; il commence par le choix du département
+- [Contact](https://haie.beta.gouv.fr/contact/): nous contacter
+
+## Aide aux usagers
+
+Centre d'aide officiel du service, source de référence pour répondre aux questions des usagers. Index complet : [llms.txt du centre d'aide](https://aide.haie.beta.gouv.fr/llms.txt)
+
+- [Découvrir le portail](https://aide.haie.beta.gouv.fr/decouvrir-le-portail.md): présentation du service et de son fonctionnement
+- [Faire une simulation ou déposer un dossier](https://aide.haie.beta.gouv.fr/faire-une-simulation-ou-deposer-un-dossier.md): étapes du dépôt, tracé des haies, régularisation en urgence
+- [Délais de traitement des dossiers](https://aide.haie.beta.gouv.fr/faire-une-simulation-ou-deposer-un-dossier/les-delais-de-traitement-des-dossiers-dans-la-procedure-unique-de-la-haie.md): durée d'instruction selon la procédure
+- [Comprendre la réglementation](https://aide.haie.beta.gouv.fr/comprendre-la-reglementation.md): législations applicables, séquence éviter-réduire-compenser, espèces protégées, réserves naturelles
+- [Haies : types et bonnes pratiques](https://aide.haie.beta.gouv.fr/haies-types-et-bonnes-pratiques.md): types de haies, recépage, plantation
+- [Essences et capacité à recéper](https://aide.haie.beta.gouv.fr/haies-types-et-bonnes-pratiques/liste-des-essences-et-leur-capacite-a-receper.md): savoir si une essence supporte le recépage
+- [Co-construire un dossier](https://aide.haie.beta.gouv.fr/faire-une-simulation-ou-deposer-un-dossier/comment-co-construire-un-dossier.md): préparer un dossier à plusieurs
+- [J'ai besoin d'aide](https://aide.haie.beta.gouv.fr/jai-besoin-daide.md): contacter le guichet unique de son département (DDT(M))
+
+## Optional
+
+- [Mentions légales](https://haie.beta.gouv.fr/mentions-l%C3%A9gales/)
+- [Politique de confidentialité](https://haie.beta.gouv.fr/politique-de-confidentialit%C3%A9/)
+- [Accessibilité](https://haie.beta.gouv.fr/accessibilit%C3%A9/)
+- [Code source](https://github.com/MTES-MCT/envergo): sous licence MIT
