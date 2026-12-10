@@ -120,6 +120,7 @@ django==5.2.20
     #   django-phonenumber-field
     #   django-redis
     #   django-storages
+    #   django-weasyprint
 django-allauth==65.23.0
     # via -r base.txt
 django-anymail[sendinblue]==15.3
@@ -153,6 +154,8 @@ django-ratelimit==4.1.0
 django-redis==7.0.0
     # via -r base.txt
 django-storages[boto3]==1.14.6
+    # via -r base.txt
+django-weasyprint==2.6.0
     # via -r base.txt
 dnspython==2.9.2
     # via
@@ -356,7 +359,9 @@ wcwidth==0.9.5
     #   -r base.txt
     #   prompt-toolkit
 weasyprint==70.0
-    # via -r base.txt
+    # via
+    #   -r base.txt
+    #   django-weasyprint
 webencodings==0.6.1
     # via
     #   -r base.txt
