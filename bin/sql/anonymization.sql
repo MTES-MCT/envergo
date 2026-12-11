@@ -160,7 +160,21 @@ UPDATE petitions_simulation
 
 UPDATE petitions_statuslog SET update_comment = '', applicant_message = '';
 
-UPDATE hedges_hedgedata SET data = '[]';
+-- Hedges keep their attributes, intrinsic category, and length, but not their geometry.
+UPDATE hedges_hedgedata
+   SET data = COALESCE(
+           (SELECT jsonb_agg(
+                       (h - 'latLngs')
+                       || jsonb_build_object(
+                              'length', round(pg_temp.hedge_length(h)::numeric, 3),
+                              'intrinsic_category', pg_temp.hedge_intrinsic_category(h))
+                       ORDER BY i)
+              FROM jsonb_array_elements(data) WITH ORDINALITY AS t(h, i)
+             WHERE jsonb_typeof(h) = 'object'),
+           '[]')
+ WHERE jsonb_typeof(data) = 'array';
+
+UPDATE hedges_hedgedata SET data = '[]' WHERE jsonb_typeof(data) <> 'array';
 
 -- A hedge identifier opens the real drawing on production, and can leak geolocation.
 -- Keep a matching with a generated uuid.
