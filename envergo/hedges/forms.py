@@ -1,4 +1,5 @@
 import copy
+import math
 from abc import abstractmethod
 
 from django import forms
@@ -342,8 +343,17 @@ class HedgeToPlantPropertiesAisneForm(
 class LatLngForm(forms.Form):
     """A single geographic coordinate of a hedge geometry."""
 
-    lat = forms.FloatField()
+    lat = forms.FloatField(min_value=-90, max_value=90)
     lng = forms.FloatField()
+
+    def clean_lng(self):
+        """Wrap the longitude into [-180, 180).
+
+        The map repeats the world horizontally: a point drawn on a copy
+        arrives shifted by 360° (e.g. 359.04 for -0.96).
+        """
+        lng = self.cleaned_data["lng"]
+        return lng - 360 * math.floor((lng + 180) / 360)
 
 
 class HedgeEntryForm(forms.Form):
@@ -373,7 +383,7 @@ class HedgeEntryForm(forms.Form):
             point_form = LatLngForm(data=point if isinstance(point, dict) else {})
             if not point_form.is_valid():
                 raise ValidationError(
-                    "Chaque point doit avoir des coordonnées lat et lng numériques"
+                    "Chaque point doit avoir des coordonnées lat et lng valides"
                 )
             points.append(point_form.cleaned_data)
         return points

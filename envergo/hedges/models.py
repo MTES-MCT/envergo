@@ -232,10 +232,11 @@ class Hedge:
 
     @property
     def category(self):
-        """Return the category of the hedge (régime unique, L350-3 or hors régime unique).
+        """Return the intrinsic category of the hedge (régime unique, L350-3 or hors régime unique).
 
-        This method logic is duplicate on front side (envergo/hedges/static/hedge_input/app.js)
-        Any changes made here must be reflected there.
+        This method logic is duplicated on front side (envergo/hedges/static/hedge_input/app.js)
+        and in the stats copy anonymization (pg_temp.hedge_intrinsic_category in
+        bin/sql/functions.sql). Any changes made here must be reflected there.
         """
 
         if (

@@ -18,7 +18,10 @@ from envergo.petitions.models import (
     ResultSnapshot,
     Simulation,
 )
-from envergo.petitions.services import get_demarche_numerique_dossier
+from envergo.petitions.services import (
+    get_demarche_numerique_dossier,
+    project_instructor_url,
+)
 from envergo.users.models import User
 from envergo.utils.forms import AllowedFileTypesMixin
 from envergo.utils.validators import ZIP_MIME_TYPES
@@ -149,6 +152,7 @@ class PetitionProjectAdmin(admin.ModelAdmin):
         AuthorizationSwitchFilter,
     ]
     readonly_fields = [
+        "instruction_url",
         "last_result_snapshot",
         "silence_rule",
         "silence_deadline",
@@ -206,9 +210,11 @@ class PetitionProjectAdmin(admin.ModelAdmin):
     def get_fields(self, request, obj=None):
         fields = list(super().get_fields(request, obj))
 
+        fields.remove("instruction_url")
         fields.remove("last_result_snapshot")
 
         if obj:
+            fields.insert(0, "instruction_url")
             index = fields.index("hedge_data") + 1
             fields.insert(index, "last_result_snapshot")
 
@@ -257,6 +263,11 @@ class PetitionProjectAdmin(admin.ModelAdmin):
     """,
             pretty,
         )
+
+    @admin.display(description="Lien vers le portail d'instruction")
+    def instruction_url(self, obj):
+        url = project_instructor_url(obj)
+        return format_html('<a href="{}" target="_blank">{}</a>', url, url)
 
 
 class InvitationTokenAdminForm(forms.ModelForm):
