@@ -23,6 +23,14 @@
       <p>
         <strong>Sans retour de votre part dans un délai de 45 jours, votre silence vaudra refus. Le cas échéant, le projet du demandeur sera refusé.</strong>
       </p>
+      <p>Forme de votre avis :</p>
+      <ul>
+        <li>Haies non protégées : aucun formalisme n'est requis.</li>
+        <li>
+          Haies protégées : votre avis doit respecter un formalisme précis. Utilisez les modèles disponibles sur la page
+          <a href="{{ HAIE_FAQ_URLS.INSTRUCTORS_CONSULTATIONS_URBANISME }}">Ressources pour les services urbanisme</a>.
+        </li>
+      </ul>
     {% endif %}
 
     <p>
@@ -79,6 +87,14 @@
     <p>
       <strong>Sans retour de votre part dans un délai de 45 jours, votre silence vaudra refus. Le cas échéant, le projet du demandeur sera refusé.</strong>
     </p>
+    <p>Forme de votre avis :</p>
+    <ul>
+      <li>Haies non protégées : aucun formalisme n'est requis.</li>
+      <li>
+        Haies protégées : votre avis doit respecter un formalisme précis. Utilisez les modèles disponibles sur la page
+        <a href="{{ HAIE_FAQ_URLS.INSTRUCTORS_CONSULTATIONS_URBANISME }}">Ressources pour les services urbanisme</a>.
+      </li>
+    </ul>
   {% endif %}
 
   <p>
@@ -109,11 +125,13 @@ Le guichet unique de la haie de la DDT(M), en charge de l'instruction des projet
 
     👉 <span id="accept-invitation-url-text">{{ invitation_url }}</span>
 
-      {% if invitee == "service" %}
-      **Sans retour de votre part dans un délai de 45 jours, votre silence vaudra refus. Le cas échéant, le projet du demandeur sera refusé.**
-  {% endif %}
+{% if invitee == "service" %}**Sans retour de votre part dans un délai de 45 jours, votre silence vaudra refus. Le cas échéant, le projet du demandeur sera refusé.**
 
-En cas de difficulté d'accès ou de problème avec votre compte, n'hésitez pas à contacter notre support : {{ invitation_contact_url }}
+Forme de votre avis :
+- Haies non protégées : aucun formalisme n'est requis.
+- Haies protégées : votre avis doit respecter un formalisme précis. Utilisez les modèles disponibles sur la page « Ressources pour les services urbanisme » : {{ HAIE_FAQ_URLS.INSTRUCTORS_CONSULTATIONS_URBANISME }}
+
+{% endif %}En cas de difficulté d'accès ou de problème avec votre compte, n'hésitez pas à contacter notre support : {{ invitation_contact_url }}
 
 Pour toute question sur le projet, vous pouvez nous les poser directement par retour d'email.
 
