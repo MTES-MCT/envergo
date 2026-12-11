@@ -3,6 +3,7 @@ import pytest
 from envergo.hedges.tests.factories import HedgeDataFactory, HedgeFactory
 from envergo.moulinette.models import MoulinetteHaie
 from envergo.moulinette.tests.factories import (
+    COMPENSATION_COEFFICIENTS,
     CriterionFactory,
     DCConfigHaieFactory,
     HaieRegulationFactory,
@@ -119,18 +120,9 @@ def test_moulinette_result_alignement():
     DCConfigHaieFactory(
         single_procedure=True,
         single_procedure_settings={
-            "coeff_compensation": {
-                "default": {
-                    "X_densite": 60,
-                    "R1_buissonnante_HD": 1.5,
-                    "R2_buissonnante_LD": 1.5,
-                    "R3_arbustive_HD": 1.5,
-                    "R4_arbustive_LD": 1.5,
-                    "R5_arboree_HD": 1.5,
-                    "R6_arboree_LD": 1.5,
-                }
-            }
+            "coeff_compensation": {"default": COMPENSATION_COEFFICIENTS}
         },
+        compensation_coefficients=COMPENSATION_COEFFICIENTS,
     )
     hedges = HedgeDataFactory(
         hedges=[
@@ -227,18 +219,9 @@ def test_moulinette_result_interdit():
 
     config.single_procedure = True
     config.single_procedure_settings = {
-        "coeff_compensation": {
-            "default": {
-                "X_densite": 60,
-                "R1_buissonnante_HD": 1.5,
-                "R2_buissonnante_LD": 1.5,
-                "R3_arbustive_HD": 1.5,
-                "R4_arbustive_LD": 1.5,
-                "R5_arboree_HD": 1.5,
-                "R6_arboree_LD": 1.5,
-            }
-        }
+        "coeff_compensation": {"default": COMPENSATION_COEFFICIENTS}
     }
+    config.compensation_coefficients = COMPENSATION_COEFFICIENTS
     config.save()
     assert moulinette.result == "interdit"
 
