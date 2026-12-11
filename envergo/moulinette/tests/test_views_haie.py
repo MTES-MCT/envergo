@@ -13,6 +13,7 @@ from envergo.geodata.tests.factories import DepartmentFactory, calvados_polygon
 from envergo.hedges.models import HedgeCategory
 from envergo.hedges.tests.factories import HedgeDataFactory, HedgeFactory
 from envergo.moulinette.tests.factories import (
+    ConfigHaieAreaFactory,
     CriterionFactory,
     DCConfigHaieFactory,
     PerimeterFactory,
@@ -774,6 +775,30 @@ def test_confighaie_settings_view(
     response = client.get(url)
     # THEN redirect to confighaie list
     assert response.status_code == 404
+
+
+def test_confighaie_settings_view_shows_area_coefficients(
+    client,
+    loire_atlantique_department,  # noqa
+    haie_coordinator_44,
+):
+    """The settings page shows the department's coefficients, then each area's."""
+    config = RUConfigHaieFactory(department=loire_atlantique_department)
+    area_coefficients = {**config.compensation_coefficients, "R5_arboree_HD": 4.25}
+    ConfigHaieAreaFactory(
+        config=config,
+        map__name="Zone ripisylve",
+        compensation_coefficients=area_coefficients,
+    )
+    client.force_login(haie_coordinator_44)
+
+    url = reverse("confighaie_settings", kwargs={"department": "44"})
+    response = client.get(url)
+
+    content = response.content.decode()
+    assert "1,50" in content
+    assert "Zone « Zone ripisylve »" in content
+    assert "4,25" in content
 
 
 def test_confighaie_settings_view_map_display(

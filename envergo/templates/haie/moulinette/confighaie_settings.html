@@ -46,7 +46,17 @@
       </ul>
       {% if object.single_procedure %}
         <h4>Coefficients de compensation régime unique :</h4>
-        {% include 'haie/_ru_coefficient_matrix.html' with config=object %}
+        {% if object.compensation_coefficients %}
+          {% include 'haie/_ru_coefficient_matrix.html' with coefficients=object.compensation_coefficients %}
+        {% else %}
+          <p>Non renseignés</p>
+        {% endif %}
+        {% for area in compensation_coefficient_areas %}
+          <p>
+            <strong>Zone « {{ area.map.name }} » :</strong>
+          </p>
+          {% include 'haie/_ru_coefficient_matrix.html' with coefficients=area.compensation_coefficients %}
+        {% endfor %}
       {% endif %}
 
       <h2 id="title-contact">Informations de contact</h2>

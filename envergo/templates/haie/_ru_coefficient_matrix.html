@@ -1,45 +1,42 @@
 {% load utils %}
 
-{% for coefficients in ru_coefficient_sets %}
-  <div class="fr-table fr-table--sm">
-    <div class="fr-table__wrapper">
-      <div class="fr-table__container">
-        <div class="fr-table__content">
-          <table>
-            <tbody>
-              <tr>
-                <th scope="col"></th>
-                <th scope="col">
-                  Densité haute
-                  <br />
-                  ≥ {{ coefficients.X_densite|floatformat:"1g" }} ml/ha
-                </th>
-                <th scope="col">
-                  Densité basse
-                  <br />
-                  < {{ coefficients.X_densite|floatformat:"1g" }} ml/ha
-                </th>
-              </tr>
-              <tr>
-                <th scope="row">{{ RuHedgeType.choices|get_choice_label:'mixte' }}</th>
-                <td>{{ coefficients.R5_arboree_HD|floatformat:"2" }}</td>
-                <td>{{ coefficients.R6_arboree_LD|floatformat:"2" }}</td>
-              </tr>
-              <tr>
-                <th scope="row">{{ RuHedgeType.choices|get_choice_label:'arbustive' }}</th>
-                <td>{{ coefficients.R3_arbustive_HD|floatformat:"2" }}</td>
-                <td>{{ coefficients.R4_arbustive_LD|floatformat:"2" }}</td>
-              </tr>
-              <tr>
-                <th scope="row">{{ RuHedgeType.choices|get_choice_label:'buissonnante' }}</th>
-                <td>{{ coefficients.R1_buissonnante_HD|floatformat:"2" }}</td>
-                <td>{{ coefficients.R2_buissonnante_LD|floatformat:"2" }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+<div class="fr-table fr-table--sm">
+  <div class="fr-table__wrapper">
+    <div class="fr-table__container">
+      <div class="fr-table__content">
+        <table>
+          <tbody>
+            <tr>
+              <th scope="col"></th>
+              <th scope="col">
+                Densité haute
+                <br />
+                ≥ {{ coefficients.X_densite|floatformat:"1g" }} ml/ha
+              </th>
+              <th scope="col">
+                Densité basse
+                <br />
+                < {{ coefficients.X_densite|floatformat:"1g" }} ml/ha
+              </th>
+            </tr>
+            <tr>
+              <th scope="row">{{ RuHedgeType.choices|get_choice_label:'mixte' }}</th>
+              <td>{{ coefficients.R5_arboree_HD|floatformat:"2" }}</td>
+              <td>{{ coefficients.R6_arboree_LD|floatformat:"2" }}</td>
+            </tr>
+            <tr>
+              <th scope="row">{{ RuHedgeType.choices|get_choice_label:'arbustive' }}</th>
+              <td>{{ coefficients.R3_arbustive_HD|floatformat:"2" }}</td>
+              <td>{{ coefficients.R4_arbustive_LD|floatformat:"2" }}</td>
+            </tr>
+            <tr>
+              <th scope="row">{{ RuHedgeType.choices|get_choice_label:'buissonnante' }}</th>
+              <td>{{ coefficients.R1_buissonnante_HD|floatformat:"2" }}</td>
+              <td>{{ coefficients.R2_buissonnante_LD|floatformat:"2" }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
-
-{% endfor %}
+</div>
