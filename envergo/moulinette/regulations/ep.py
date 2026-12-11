@@ -40,7 +40,7 @@ from envergo.moulinette.regulations import (
 )
 from envergo.moulinette.regulations.utils import (
     build_ru_hedge_detail_rows,
-    collect_zone_configs,
+    collect_coefficient_sets,
     ensure_ru_hedge_data,
     evaluator_replantation_coefficient,
 )
@@ -950,8 +950,8 @@ class EspecesProtegeesRu(
         if not result_data["is_regime_unique"]:
             return "non_concerne"
 
-        # Zone config unavailable for at least one hedge -> non disponible
-        if not self.catalog.get("ru_all_zones_resolved", False):
+        # No coefficient for at least one hedge -> non disponible
+        if not self.catalog.get("ru_all_hedges_scored", False):
             return "non_disponible"
 
         total_length = result_data["total_length"]
@@ -1026,13 +1026,13 @@ class EspecesProtegeesRu(
         return rows
 
     def get_debug_context(self):
-        """Return density, EP-specific, and RU zone debug data."""
+        """Return density, EP-specific, and RU coefficient debug data."""
         context = super().get_debug_context()
         context["ep_ru_total_length"] = self.catalog.get("ep_ru_total_length")
         context["ep_ru_ripisylve_length"] = self.catalog.get("ep_ru_ripisylve_length")
         context["hedge_debug_rows"] = self.get_hedge_detail_rows()
         context["ep_ru_settings"] = self.params
-        context["ru_zone_configs"] = collect_zone_configs(
+        context["ru_coefficient_sets"] = collect_coefficient_sets(
             self.catalog.get("ru_hedge_data", {})
         )
         context["RuHedgeType"] = HedgeTypeFactory.build_from_context(

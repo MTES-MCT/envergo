@@ -665,7 +665,7 @@ def test_ep_ru_hedge_outside_zone_sensible_is_not_flagged(ep_ru_criteria):
     assert not row["in_zone_sensible"]
 
 
-def test_ru_zone_query_runs_once(
+def test_ru_coefficient_query_runs_once(
     france_map,
     ep_ru_criteria,
     regime_unique_haie_criterion,

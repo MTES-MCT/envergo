@@ -48,13 +48,13 @@ EP_RU_HEDGE_BONUS = {
 }
 
 
-def unresolved_hedge_record(hedge):
+def unscored_hedge_record(hedge):
     """Default record for a hedge that cannot be scored."""
     return {
         "hedge_id": hedge.id,
         "hedge_type": hedge.hedge_type,
         "length": round(hedge.length),
-        "zone_config": None,
+        "coefficients": None,
         "x_densite": None,
         "high_density": None,
         "raw_coefficient": 0.0,
@@ -76,7 +76,7 @@ def compute_hedge_data(hedge, coeff_category, coefficients, density_400):
         "hedge_id": hedge.id,
         "hedge_type": hedge.hedge_type,
         "length": round(hedge.length),
-        "zone_config": coefficients,
+        "coefficients": coefficients,
         "x_densite": x_densite,
         "high_density": high_density,
         "raw_coefficient": raw_coefficient,
@@ -85,7 +85,7 @@ def compute_hedge_data(hedge, coeff_category, coefficients, density_400):
 
 
 def ensure_ru_hedge_data(moulinette, hedges):
-    """Store ``ru_hedge_data`` and ``ru_all_zones_resolved`` in the catalog.
+    """Store ``ru_hedge_data`` and ``ru_all_hedges_scored`` in the catalog.
 
     Runs once. Every caller passes the same ``HedgeCategory.ru`` hedges, so the
     first result is valid for all of them.
@@ -108,12 +108,12 @@ def ensure_ru_hedge_data(moulinette, hedges):
             hedge, coefficient_sets, density_400
         )
 
-    all_resolved = all(
-        record["zone_config"] is not None for record in hedge_data.values()
+    all_scored = all(
+        record["coefficients"] is not None for record in hedge_data.values()
     )
 
     moulinette.catalog["ru_hedge_data"] = hedge_data
-    moulinette.catalog["ru_all_zones_resolved"] = all_resolved
+    moulinette.catalog["ru_all_hedges_scored"] = all_scored
 
 
 def most_restrictive_record(hedge, coefficient_sets, density_400):
@@ -123,7 +123,7 @@ def most_restrictive_record(hedge, coefficient_sets, density_400):
     a type without RU coefficient, cannot be scored.
     """
     if None in coefficient_sets:
-        return unresolved_hedge_record(hedge)
+        return unscored_hedge_record(hedge)
 
     try:
         coeff_category = resolve_coeff_category(hedge.hedge_type)
@@ -135,7 +135,7 @@ def most_restrictive_record(hedge, coefficient_sets, density_400):
             hedge.id,
             hedge.hedge_type,
         )
-        return unresolved_hedge_record(hedge)
+        return unscored_hedge_record(hedge)
 
     records = [
         compute_hedge_data(hedge, coeff_category, coefficients, density_400)
@@ -144,11 +144,11 @@ def most_restrictive_record(hedge, coefficient_sets, density_400):
     return max(records, key=lambda record: record["raw_coefficient"])
 
 
-def collect_zone_configs(hedge_data):
+def collect_coefficient_sets(hedge_data):
     """Return the distinct coefficient sets used by the hedges."""
     coefficient_sets = []
     for record in hedge_data.values():
-        coefficients = record["zone_config"]
+        coefficients = record["coefficients"]
         if coefficients is not None and coefficients not in coefficient_sets:
             coefficient_sets.append(coefficients)
     return coefficient_sets

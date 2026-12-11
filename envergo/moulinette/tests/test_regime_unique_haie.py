@@ -313,7 +313,7 @@ class TestAreaCoefficients:
             density=80, hedges=[hedge], reimplantation="replantation"
         )
         hedge_data = moulinette.catalog["ru_hedge_data"]
-        assert hedge_data[hedge.id]["zone_config"] is None
+        assert hedge_data[hedge.id]["coefficients"] is None
 
     def test_one_unscored_hedge_makes_the_evaluator_non_disponible(self):
         """A single hedge without coefficients is enough, even when others have some."""
@@ -414,13 +414,11 @@ class TestPerHedgeCoefficients:
             resolve_coeff_category(hedge_type)
 
     @pytest.mark.parametrize("hedge_type", ["degradee", "unknown"])
-    def test_invalid_type_yields_unresolved_record(self, hedge_type, caplog):
-        """A hedge whose type has no RU coefficient degrades to a zeroed,
-        unresolved record (zone_config=None) instead of raising. The record
-        flags the project non_disponible via ru_all_zones_resolved, the same
-        path as an unresolved zone. Guards evaluation against data bypassing
-        the RU form's client-side type filtering. The error is logged once,
-        whatever the number of coefficient sets.
+    def test_invalid_type_yields_unscored_record(self, hedge_type, caplog):
+        """A hedge whose type has no RU coefficient gets an unscored record.
+
+        The project becomes non_disponible, as for a hedge without coefficients.
+        The error is logged once, whatever the number of coefficient sets.
         """
         hedge = make_hedge_factory(length=100, type_haie=hedge_type)
         coefficient_sets = [COMPENSATION_COEFFICIENTS, COMPENSATION_COEFFICIENTS]
@@ -429,7 +427,7 @@ class TestPerHedgeCoefficients:
 
         assert len(caplog.records) == 1
 
-        assert record["zone_config"] is None
+        assert record["coefficients"] is None
         assert record["raw_coefficient"] == 0.0
 
     def test_alignements_excluded_from_coefficients(self):

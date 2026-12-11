@@ -12,7 +12,7 @@ from envergo.moulinette.regulations.ep import (
     EspecesProtegeesRu,
     EspecesProtegeesSimple,
 )
-from envergo.moulinette.regulations.utils import collect_zone_configs
+from envergo.moulinette.regulations.utils import collect_coefficient_sets
 from envergo.petitions.regulations import evaluator_instructor_view_context_getter
 
 
@@ -118,8 +118,8 @@ def ep_regime_unique_get_instructor_view_context(
 
     context["hedge_detail_rows"] = evaluator.get_hedge_detail_rows()
 
-    # Zone configs for the coefficient matrix accordion
-    context["ru_zone_configs"] = collect_zone_configs(
+    # Coefficient sets for the coefficient matrix accordion
+    context["ru_coefficient_sets"] = collect_coefficient_sets(
         moulinette.catalog.get("ru_hedge_data", {})
     )
     context["RuHedgeType"] = HedgeTypeFactory.build_from_context(single_procedure=True)

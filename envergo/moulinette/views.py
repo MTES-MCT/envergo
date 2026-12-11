@@ -1064,7 +1064,7 @@ class ConfigHaieSettingsView(ConfigHaieBaseView, DetailView):
             self.department
         )
 
-        context["ru_zone_configs"] = list(self.object.zone_configs.values())
+        context["ru_coefficient_sets"] = list(self.object.zone_configs.values())
         context["RuHedgeType"] = HedgeTypeFactory.build_from_context(
             single_procedure=True
         )
