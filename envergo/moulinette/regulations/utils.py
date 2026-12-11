@@ -1,11 +1,11 @@
 import logging
 
-from envergo.geodata.models import MAP_TYPES, Zone
 from envergo.hedges.models import HedgeTypeBase, HedgeTypeFactory
 from envergo.moulinette.compensation_coefficients import (
     COEFF_KEY,
     DENSITY_THRESHOLD_KEY,
 )
+from envergo.moulinette.config_areas import HedgeSettings
 from envergo.utils.fields import get_human_readable_value
 
 logger = logging.getLogger(__name__)
@@ -47,81 +47,13 @@ EP_RU_HEDGE_BONUS = {
     ("degradee", "LD"): 0.2,
 }
 
-# Maximum distance (metres) for nearest-zone fallback.
-# This is not a business rule but a technical safeguard.
-MAX_ZONE_DISTANCE_M = 50_000  # 50 km
 
-
-def resolve_hedge_zones(hedges, dept_code):
-    """Match each hedge centroid to a zone. Return ``{hedge_id: zone attributes | None}``."""
-    if not hedges:
-        return {}
-
-    centroids = {h.id: h.geos_centroid for h in hedges}
-    zones = Zone.objects.find_covering(centroids, MAP_TYPES.zonage, dept_code)
-
-    # When a hedge doesn't fall into a zonage, we have to find the nearest zone instead.
-    # Functionally, that is questionable. Zonages are administrative perimeters
-    # defined by prefects, so you are either in a zonage or not.
-    # But the only ways a hedge centroid might not fall into any zonage is either
-    # there is a flaw in the data (e.g missing map) or the hedge topology makes
-    # the centroid fall outside the department.
-    # In any case we have to have a fallback.
-    unmatched = {hid: centroids[hid] for hid in centroids if hid not in zones}
-    if unmatched:
-        nearest = Zone.objects.find_nearest_batch(
-            unmatched, MAP_TYPES.zonage, dept_code, MAX_ZONE_DISTANCE_M
-        )
-        zones.update(nearest)
-
-    return {
-        hedge_id: zones[hedge_id].attributes if hedge_id in zones else None
-        for hedge_id in centroids
-    }
-
-
-def zone_config_for_hedge(zone_attrs, coeff_compensation):
-    """Return ``(zone_id, zone_config)`` for matched zone attributes.
-
-    ``zone_attrs`` is ``"default"`` when the department has no zonage.
-    A ``None`` zone_id means no zone matched.
-    A ``None`` config means the zone has no coefficient entry.
-    """
-    if zone_attrs == "default":
-        return "default", coeff_compensation.get("default")
-
-    if zone_attrs is None:
-        return None, None
-
-    zone_id = zone_attrs.get("identifiant_zone")
-    zone_config = coeff_compensation.get(zone_id) if zone_id else None
-    return zone_id, zone_config
-
-
-def resolve_per_hedge_zone_configs(moulinette, hedges):
-    """Return ``{hedge_id: (zone_id, zone_config)}``. See ``zone_config_for_hedge``."""
-    config = moulinette.config
-    coeff_compensation = config.zone_configs
-
-    if not config.has_ru_zonage:
-        matched_zones = {h.id: "default" for h in hedges}
-    else:
-        dept_code = moulinette.department.department
-        matched_zones = resolve_hedge_zones(hedges, dept_code)
-
-    return {
-        hedge.id: zone_config_for_hedge(matched_zones[hedge.id], coeff_compensation)
-        for hedge in hedges
-    }
-
-
-def _unresolved_hedge_record(hedge, zone_id):
+def unresolved_hedge_record(hedge):
     """Default record for a hedge that cannot be scored."""
     return {
         "hedge_id": hedge.id,
         "hedge_type": hedge.hedge_type,
         "length": round(hedge.length),
-        "zone_id": zone_id,
         "zone_config": None,
         "x_densite": None,
         "high_density": None,
@@ -130,32 +62,13 @@ def _unresolved_hedge_record(hedge, zone_id):
     }
 
 
-def compute_hedge_data(hedge, zone_id, zone_config, density_400):
-    """Return the coefficient record of one hedge to remove.
-
-    Some hedges cannot be scored: no zone config, or a type without RU coefficient.
-    They get a default record with ``zone_config=None``.
-    """
-    if zone_config is None:
-        return _unresolved_hedge_record(hedge, zone_id)
-
-    try:
-        type_key = resolve_coeff_category(hedge.hedge_type)
-    except ValueError:
-        # This should never happen in an RU department. Log it so Sentry sees it.
-        logger.exception(
-            "Haie %s de type « %s » classée en régime unique sans coefficient "
-            "RU défini : résultat non disponible.",
-            hedge.id,
-            hedge.hedge_type,
-        )
-        return _unresolved_hedge_record(hedge, zone_id)
-
-    x_densite = zone_config.get(DENSITY_THRESHOLD_KEY, 0.0)
+def compute_hedge_data(hedge, coeff_category, coefficients, density_400):
+    """Return the coefficient record of one hedge to remove under one coefficient set."""
+    x_densite = coefficients.get(DENSITY_THRESHOLD_KEY, 0.0)
     high_density = density_400 >= x_densite
     density_key = "HD" if high_density else "LD"
 
-    raw_coefficient = zone_config.get(COEFF_KEY[(type_key, density_key)], 0.0)
+    raw_coefficient = coefficients.get(COEFF_KEY[(coeff_category, density_key)], 0.0)
 
     ep_bonus = EP_RU_HEDGE_BONUS.get((hedge.hedge_type, density_key), 0.0)
 
@@ -163,8 +76,7 @@ def compute_hedge_data(hedge, zone_id, zone_config, density_400):
         "hedge_id": hedge.id,
         "hedge_type": hedge.hedge_type,
         "length": round(hedge.length),
-        "zone_id": zone_id,
-        "zone_config": zone_config,
+        "zone_config": coefficients,
         "x_densite": x_densite,
         "high_density": high_density,
         "raw_coefficient": raw_coefficient,
@@ -185,19 +97,51 @@ def ensure_ru_hedge_data(moulinette, hedges):
     haies = moulinette.catalog["haies"]
     density_400 = haies.density_around_lines(hedges).get("density_400") or 0.0
 
-    per_hedge_zone_configs = resolve_per_hedge_zone_configs(moulinette, hedges)
+    hedge_settings = HedgeSettings(moulinette.config, hedges)
+    setting = "compensation_coefficients"
+    coefficient_sets_by_hedge = hedge_settings.values_by_hedge(setting)
 
-    all_resolved = True
     hedge_data = {}
     for hedge in hedges:
-        zone_id, zone_config = per_hedge_zone_configs[hedge.id]
-        record = compute_hedge_data(hedge, zone_id, zone_config, density_400)
-        if record["zone_config"] is None:
-            all_resolved = False
-        hedge_data[hedge.id] = record
+        coefficient_sets = coefficient_sets_by_hedge[hedge.id]
+        hedge_data[hedge.id] = most_restrictive_record(
+            hedge, coefficient_sets, density_400
+        )
+
+    all_resolved = all(
+        record["zone_config"] is not None for record in hedge_data.values()
+    )
 
     moulinette.catalog["ru_hedge_data"] = hedge_data
     moulinette.catalog["ru_all_zones_resolved"] = all_resolved
+
+
+def most_restrictive_record(hedge, coefficient_sets, density_400):
+    """The hedge's record under the set giving it the highest raw coefficient.
+
+    The EP bonus plays no part in the choice. A hedge under a missing set, or of
+    a type without RU coefficient, cannot be scored.
+    """
+    if None in coefficient_sets:
+        return unresolved_hedge_record(hedge)
+
+    try:
+        coeff_category = resolve_coeff_category(hedge.hedge_type)
+    except ValueError:
+        # This should never happen in an RU department. Log it so Sentry sees it.
+        logger.exception(
+            "Haie %s de type « %s » classée en régime unique sans coefficient "
+            "RU défini : résultat non disponible.",
+            hedge.id,
+            hedge.hedge_type,
+        )
+        return unresolved_hedge_record(hedge)
+
+    records = [
+        compute_hedge_data(hedge, coeff_category, coefficients, density_400)
+        for coefficients in coefficient_sets
+    ]
+    return max(records, key=lambda record: record["raw_coefficient"])
 
 
 def collect_zone_configs(hedge_data):
