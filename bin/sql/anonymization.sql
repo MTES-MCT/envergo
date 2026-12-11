@@ -160,7 +160,7 @@ UPDATE petitions_simulation
 
 UPDATE petitions_statuslog SET update_comment = '', applicant_message = '';
 
--- Hedges keep their attributes, intrinsic category, and length, but not their geometry.
+-- Hedges keep their attributes but not their geometry, and add computed intrinsic category and length.
 UPDATE hedges_hedgedata
    SET data = COALESCE(
            (SELECT jsonb_agg(

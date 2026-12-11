@@ -4,6 +4,7 @@ from envergo.hedges.forms import (
     HedgePropertiesBaseForm,
     HedgeToPlantPropertiesCalvadosForm,
     HedgeToRemovePropertiesRegimeUniqueForm,
+    LatLngForm,
 )
 from envergo.moulinette.forms.fields import DisplayChoiceField
 
@@ -54,3 +55,27 @@ def test_read_only_labels_have_no_html(form_class, single_procedure):
 
     for _, label in form.fields["type_haie"].choices:
         assert "<" not in label
+
+
+@pytest.mark.parametrize(
+    "lng, expected",
+    [
+        (-0.9552311897277, -0.9552311897277),
+        (359.0447688102723, -0.9552311897277),
+        (-360.9552311897277, -0.9552311897277),
+        (180, -180),
+        (-180, -180),
+        (179.5, 179.5),
+    ],
+)
+def test_lat_lng_form_brings_longitude_back_into_range(lng, expected):
+    form = LatLngForm(data={"lat": 49.9, "lng": lng})
+    assert form.is_valid()
+    assert form.cleaned_data["lng"] == pytest.approx(expected)
+    assert form.cleaned_data["lat"] == 49.9
+
+
+@pytest.mark.parametrize("lat", [-90.1, 90.1, "49.92795256416215'"])
+def test_lat_lng_form_rejects_invalid_latitude(lat):
+    form = LatLngForm(data={"lat": lat, "lng": -0.95})
+    assert not form.is_valid()
