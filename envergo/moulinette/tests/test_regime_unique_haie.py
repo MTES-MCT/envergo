@@ -290,48 +290,6 @@ class TestAreaCoefficients:
         assert hedge_data[hedge_outside.id]["high_density"] is False
         assert coefficients[hedge_outside.id] == 2.1
 
-    def test_missing_coefficients_yield_non_disponible(self):
-        """A hedge without any coefficient set makes the evaluator non_disponible."""
-        RUConfigHaieFactory(compensation_coefficients=None)
-        moulinette = make_moulinette_haie_with_density(
-            density=80,
-            hedges=[make_hedge_factory(length=100, type_haie="arbustive")],
-            reimplantation="replantation",
-        )
-        evaluator = moulinette.regime_unique_haie.ru__regime_unique_haie.get_evaluator()
-        assert evaluator.result_code == "non_disponible"
-
-    def test_hedge_partly_outside_every_set_cannot_be_scored(self):
-        """An area does not score a hedge reaching where no coefficients apply."""
-        config = RUConfigHaieFactory(compensation_coefficients=None)
-        ConfigHaieAreaFactory(
-            config=config,
-            compensation_coefficients=make_coefficients(50, 3.0, 3.5, 4.0, 4.5),
-        )
-        hedge = make_hedge_along(CROSSING_DEFAULT_AREA, type_haie="mixte")
-        moulinette = make_moulinette_haie_with_density(
-            density=80, hedges=[hedge], reimplantation="replantation"
-        )
-        hedge_data = moulinette.catalog["ru_hedge_data"]
-        assert hedge_data[hedge.id]["coefficients"] is None
-
-    def test_one_unscored_hedge_makes_the_evaluator_non_disponible(self):
-        """A single hedge without coefficients is enough, even when others have some."""
-        config = RUConfigHaieFactory(compensation_coefficients=None)
-        ConfigHaieAreaFactory(
-            config=config,
-            compensation_coefficients=make_coefficients(50, 3.0, 3.5, 4.0, 4.5),
-        )
-        hedge_in_area = make_hedge_factory(length=100, type_haie="mixte")
-        hedge_outside = make_hedge_along(OUTSIDE_DEFAULT_AREA, type_haie="mixte")
-        moulinette = make_moulinette_haie_with_density(
-            density=80,
-            hedges=[hedge_in_area, hedge_outside],
-            reimplantation="replantation",
-        )
-        evaluator = moulinette.regime_unique_haie.ru__regime_unique_haie.get_evaluator()
-        assert evaluator.result_code == "non_disponible"
-
     def test_ratio_averages_the_coefficients_of_each_set(self):
         """Hedges under different sets weigh their own coefficient by their length."""
         config = RUConfigHaieFactory(

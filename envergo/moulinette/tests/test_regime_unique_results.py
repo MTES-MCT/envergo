@@ -119,9 +119,6 @@ def test_moulinette_result_alignement():
 
     DCConfigHaieFactory(
         single_procedure=True,
-        single_procedure_settings={
-            "coeff_compensation": {"default": COMPENSATION_COEFFICIENTS}
-        },
         compensation_coefficients=COMPENSATION_COEFFICIENTS,
     )
     hedges = HedgeDataFactory(
@@ -218,9 +215,6 @@ def test_moulinette_result_interdit():
     assert moulinette.result == "interdit"
 
     config.single_procedure = True
-    config.single_procedure_settings = {
-        "coeff_compensation": {"default": COMPENSATION_COEFFICIENTS}
-    }
     config.compensation_coefficients = COMPENSATION_COEFFICIENTS
     config.save()
     assert moulinette.result == "interdit"

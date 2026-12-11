@@ -165,9 +165,6 @@ class RUConfigHaieFactory(DCConfigHaieFactory):
     guh_email = "guh@example.com"
     guh_phone = "+33323246400"
     guh_address = "50, Bd de Lyon\n02011 LAON"
-    single_procedure_settings = {
-        "coeff_compensation": {"default": COMPENSATION_COEFFICIENTS}
-    }
     compensation_coefficients = COMPENSATION_COEFFICIENTS
 
 

@@ -119,12 +119,9 @@ def ensure_ru_hedge_data(moulinette, hedges):
 def most_restrictive_record(hedge, coefficient_sets, density_400):
     """The hedge's record under the set giving it the highest raw coefficient.
 
-    The EP bonus plays no part in the choice. A hedge under a missing set, or of
-    a type without RU coefficient, cannot be scored.
+    The EP bonus plays no part in the choice. A hedge of a type without RU
+    coefficient cannot be scored.
     """
-    if None in coefficient_sets:
-        return unscored_hedge_record(hedge)
-
     try:
         coeff_category = resolve_coeff_category(hedge.hedge_type)
     except ValueError:
