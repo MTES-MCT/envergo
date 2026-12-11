@@ -567,6 +567,7 @@ HAIE_FAQ_URLS = {
     "IDENTIFY_PROTECTIONS_HEDGES_AA_IN_GEOPORTAIL": "https://aide.haie.beta.gouv.fr/comprendre-la-reglementation/comment-identifier-les-protections-sur-les-haies-dans-le-geoportail-de-lurbanisme#methode-preferentielle",  # noqa: E501
     "EMERGENCY_PROCEDURE": "https://aide.haie.beta.gouv.fr/faire-une-simulation-ou-deposer-un-dossier#je-dois-realiser-mes-travaux-en-urgence-quelle-est-la-procedure",  # noqa: E501
     "INSTRUCTORS_SIMULATIONS_ALTERNATIVES": "https://instruction.haie.beta.gouv.fr/a-propos-du-portail-numerique/utiliser-la-simulation-alternative",  # noqa: E501
+    "INSTRUCTORS_CONSULTATIONS_URBANISME": "https://instruction.haie.beta.gouv.fr/a-propos-du-dispositif-reglementaire/ressources-pour-les-services-urbanisme#modeles-de-reponse-aux-saisines-du-guichet-unique",  # noqa: E501
 }
 
 URL_GUIDE_NOMENCLATURE = "https://www.ecologie.gouv.fr/sites/default/files/publications/%C3%89valuation%20environnementale%20des%20projets%20%E2%80%93%20Guide%20de%20lecture%20de%20la%20nomenclature.pdf"  # noqa: E501
