@@ -201,13 +201,13 @@ def ensure_ru_hedge_data(moulinette, hedges):
 
 
 def collect_zone_configs(hedge_data):
-    """Return a dict of distinct zone_id -> zone_config from per-hedge data."""
-    seen = {}
+    """Return the distinct coefficient sets used by the hedges."""
+    coefficient_sets = []
     for record in hedge_data.values():
-        zone_id = record["zone_id"]
-        if zone_id and zone_id not in seen and record["zone_config"] is not None:
-            seen[zone_id] = record["zone_config"]
-    return seen
+        coefficients = record["zone_config"]
+        if coefficients is not None and coefficients not in coefficient_sets:
+            coefficient_sets.append(coefficients)
+    return coefficient_sets
 
 
 def build_ru_hedge_detail_rows(hedge_data):
@@ -227,7 +227,6 @@ def build_ru_hedge_detail_rows(hedge_data):
                 "hedge_id": hedge_id,
                 "hedge_type": ru_label or base_label,
                 "length": record["length"],
-                "zone_id": record["zone_id"],
                 "x_densite": record["x_densite"],
                 "high_density": record["high_density"],
                 "coeff_ru_brut": round(record["raw_coefficient"], 2),
