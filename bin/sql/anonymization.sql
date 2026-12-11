@@ -125,8 +125,13 @@ UPDATE evaluations_evaluation
 
 UPDATE evaluations_evaluationversion SET content = '', message = '';
 
+-- Payloads keep the simulation data, without its personal keys.
 UPDATE evaluations_evaluationsnapshot
-   SET payload = '{}',
+   SET payload = CASE
+           WHEN jsonb_typeof(payload) = 'object'
+               THEN pg_temp.strip_personal_keys(payload)
+           ELSE '{}'::jsonb
+       END,
        moulinette_url = pg_temp.strip_personal_params(moulinette_url);
 
 UPDATE evaluations_request
@@ -153,13 +158,23 @@ UPDATE petitions_simulation
    SET moulinette_url = pg_temp.strip_personal_params(moulinette_url),
        comment = '';
 
-UPDATE petitions_resultsnapshot
-   SET payload = '{}',
-       moulinette_url = pg_temp.strip_personal_params(moulinette_url);
-
 UPDATE petitions_statuslog SET update_comment = '', applicant_message = '';
 
-UPDATE hedges_hedgedata SET data = '[]';
+-- Hedges keep their attributes but not their geometry, and add computed intrinsic category and length.
+UPDATE hedges_hedgedata
+   SET data = COALESCE(
+           (SELECT jsonb_agg(
+                       (h - 'latLngs')
+                       || jsonb_build_object(
+                              'length', round(pg_temp.hedge_length(h)::numeric, 3),
+                              'intrinsic_category', pg_temp.hedge_intrinsic_category(h))
+                       ORDER BY i)
+              FROM jsonb_array_elements(data) WITH ORDINALITY AS t(h, i)
+             WHERE jsonb_typeof(h) = 'object'),
+           '[]')
+ WHERE jsonb_typeof(data) = 'array';
+
+UPDATE hedges_hedgedata SET data = '[]' WHERE jsonb_typeof(data) <> 'array';
 
 -- A hedge identifier opens the real drawing on production, and can leak geolocation.
 -- Keep a matching with a generated uuid.
@@ -170,6 +185,20 @@ UPDATE petitions_petitionproject p
    SET hedge_data_id = h.new_id
   FROM hedge_ids h
  WHERE p.hedge_data_id = h.old_id;
+
+-- Payloads keep the simulation data, without its personal keys, and the link
+-- to their hedge data under its new id.
+UPDATE petitions_resultsnapshot r
+   SET payload = CASE
+           WHEN jsonb_typeof(r.payload) <> 'object' THEN '{}'::jsonb
+           WHEN h.new_id IS NULL THEN pg_temp.strip_personal_keys(r.payload)
+           ELSE pg_temp.strip_personal_keys(r.payload)
+                || jsonb_build_object('haies', h.new_id::text)
+       END,
+       moulinette_url = pg_temp.strip_personal_params(r.moulinette_url)
+  FROM petitions_resultsnapshot r2
+  LEFT JOIN hedge_ids h ON h.old_id::text = r2.payload ->> 'haies'
+ WHERE r2.id = r.id;
 
 UPDATE hedges_hedgedata d
    SET id = h.new_id
@@ -186,10 +215,19 @@ UPDATE urlmappings_urlmapping SET url = pg_temp.strip_personal_params(url);
 
 -- One salt per run: visitors stay countable within a copy, but no value
 -- matches a real cookie or email hash.
+  WITH s AS MATERIALIZED (SELECT gen_random_uuid()::text AS salt)
 UPDATE analytics_event e
    SET session_key = md5(e.session_key || s.salt),
        unique_id = md5(e.unique_id || s.salt)
-  FROM (SELECT gen_random_uuid()::text AS salt) s;
+  FROM s;
+
+-- Located events keep the salted id of their ~500 m grid cell (computed by
+-- pseudonymization.sql before the coordinates are removed): projects stay
+-- countable per location within a copy, without exposing the location.
+UPDATE analytics_event e
+   SET metadata = jsonb_set(e.metadata, '{france_500_grid_cell}', to_jsonb(g.grid_cell))
+  FROM pg_temp.event_grid_cell g
+ WHERE g.id = e.id;
 
 -- Prefectural orders live in a public-read bucket: the path is the secret.
 UPDATE petitions_statuslog SET prefectural_order = '';
