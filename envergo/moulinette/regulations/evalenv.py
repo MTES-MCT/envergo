@@ -35,7 +35,6 @@ class EvalEnvRegulation(ActionsToTakeMixin, AmenagementRegulationEvaluator):
     @property
     def is_cas_par_cas(self):
         """Whether the eval env result is any variant of cas par cas."""
-
         return self.result is not None and self.result.startswith("cas_par_cas")
 
     ACTIONS_TO_TAKE_MATRIX = {

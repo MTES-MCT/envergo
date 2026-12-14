@@ -234,7 +234,7 @@ class EvalEnv(SelfDeclarationMixin, CriterionEvaluator):
     def evaluate(self):
         try:
             evalenv = self.moulinette.eval_env
-            if self.moulinette.no_other_cas_par_cas_than_icpe:
+            if evalenv.result == "cas_par_cas_icpe":
                 result = (RESULTS.non_soumis, RESULTS.non_soumis)
             elif evalenv.is_cas_par_cas:
                 result = ("soumis_cas_par_cas", RESULTS.soumis)
