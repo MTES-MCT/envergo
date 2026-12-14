@@ -56,7 +56,7 @@ class HedgePropertiesBaseForm(forms.Form):
         required=False,
     )
     parc_jardin = forms.BooleanField(
-        label="Dans le parc ou jardin d'une habitation",
+        label="Dans un jardin ou un parc d'une habitation",
         required=False,
     )
     place_publique = forms.BooleanField(
@@ -72,9 +72,9 @@ class HedgePropertiesBaseForm(forms.Form):
         self.fields["type_haie"].choices = HedgeType.choices
         self.fields["type_haie"].label = mark_safe(
             f"""
-        <span>Type de haie</span>
-        <a href="{HedgeType.faq_url}"
-        target="_blank" rel="noopener">Aide</a>
+        <h6 class="fr-mb-0">Type de haie</h6>
+        <a href="{HedgeType.faq_url}" class="fr-text--regular fr-text--sm"
+        target="_blank" rel="noopener">En savoir plus sur les différents types de haie</a>
         """
         )
 
@@ -82,6 +82,16 @@ class HedgePropertiesBaseForm(forms.Form):
         # matching property of the `hedgeDraft` object (see hedge_input/app.js).
         for name, field in self.fields.items():
             field.widget.attrs["v-model"] = f"hedgeDraft.{name}"
+
+    fieldset_hints = {
+        "Caractéristiques naturelles": "Vous pouvez cocher plusieurs cases.",
+        "Situation": "Vous pouvez cocher plusieurs cases.",
+    }
+
+    def fieldsets_for_display(self):
+        """Yield (title, hint, field names) for each fieldset."""
+        for title, fields in self.fieldsets.items():
+            yield title, self.fieldset_hints.get(title), fields
 
     @property
     def defaults(self):
@@ -133,8 +143,10 @@ class HedgeToRemovePropertiesRegimeUniqueForm(HedgePropertiesBaseForm):
 
     fieldsets = {
         "Mode de destruction": ["mode_destruction"],
-        "Caractéristiques naturelles": [
+        "": [
             "type_haie",
+        ],
+        "Caractéristiques naturelles": [
             "vieil_arbre",
             "ripisylve",
             "proximite_mare",
@@ -163,8 +175,10 @@ class HedgeToPlantPropertiesRegimeUniqueForm(HedgePropertiesBaseForm):
     )
 
     fieldsets = {
-        "Caractéristiques naturelles": [
+        "": [
             "type_haie",
+        ],
+        "Caractéristiques naturelles": [
             "ripisylve",
             "proximite_mare",
         ],
@@ -239,9 +253,9 @@ class HedgeToRemovePropertiesCalvadosForm(
 
     fieldsets = copy.deepcopy(HedgeToRemovePropertiesRegimeUniqueForm.fieldsets)
 
-    fieldsets["Caractéristiques naturelles"].insert(1, "recemment_plantee")
-    fieldsets["Caractéristiques naturelles"].insert(3, "essences_non_bocageres")
-    fieldsets["Caractéristiques naturelles"].insert(4, "sur_talus")
+    fieldsets["Caractéristiques naturelles"].insert(0, "recemment_plantee")
+    fieldsets["Caractéristiques naturelles"].insert(2, "essences_non_bocageres")
+    fieldsets["Caractéristiques naturelles"].insert(3, "sur_talus")
     fieldsets["Situation"].insert(1, "interchamp")
 
     @classmethod
@@ -298,7 +312,7 @@ class HedgeToPlantPropertiesCalvadosForm(
         "Type de plantation": ["mode_plantation"],
         **copy.deepcopy(HedgeToPlantPropertiesRegimeUniqueForm.fieldsets),
     }
-    fieldsets["Caractéristiques naturelles"].insert(1, "essences_non_bocageres")
+    fieldsets["Caractéristiques naturelles"].insert(0, "essences_non_bocageres")
     fieldsets["Caractéristiques naturelles"].insert(1, "sur_talus")
     fieldsets["Situation"].insert(1, "interchamp")
 
