@@ -309,26 +309,50 @@ class ImpactZoneHumideIOTA(ZoneHumideMixin, SelfDeclarationMixin, CriterionEvalu
     ]
 
     CODE_MATRIX = {
-        ("inside", "soumis"): "interdit",
-        ("inside", "soumis_ou_pac"): "interdit",
-        ("inside", "action_requise"): "a_verifier",
-        ("inside", "non_soumis"): "non_soumis",
-        ("close_to", "soumis"): "action_requise_proche_interdit",
-        ("close_to", "soumis_ou_pac"): "action_requise_proche_interdit",
-        ("close_to", "action_requise"): "action_requise_interdit",
-        ("close_to", "non_soumis"): "non_soumis",
-        ("potential", "soumis"): "action_requise_dans_doute_interdit",
-        ("potential", "soumis_ou_pac"): "action_requise_dans_doute_interdit",
-        ("potential", "action_requise"): "action_requise_interdit",
-        ("potential", "non_soumis"): "non_soumis",
-        ("inside_wetlands_dpt", "soumis"): "action_requise_tout_dpt_interdit",
-        ("inside_wetlands_dpt", "soumis_ou_pac"): "action_requise_tout_dpt_interdit",
-        ("inside_wetlands_dpt", "action_requise"): "action_requise_interdit",
-        ("inside_wetlands_dpt", "non_soumis"): "non_soumis",
-        ("outside", "soumis"): "non_soumis_dehors",
-        ("outside", "soumis_ou_pac"): "non_soumis_dehors",
-        ("outside", "action_requise"): "non_soumis_dehors",
-        ("outside", "non_soumis"): "non_soumis_dehors",
+        ("inside", "soumis", "zero"): "non_soumis",
+        ("inside", "soumis_ou_pac", "zero"): "non_soumis",
+        ("inside", "action_requise", "zero"): "non_soumis",
+        ("inside", "non_soumis", "zero"): "non_soumis",
+        ("close_to", "soumis", "zero"): "non_soumis",
+        ("close_to", "soumis_ou_pac", "zero"): "non_soumis",
+        ("close_to", "action_requise", "zero"): "non_soumis",
+        ("close_to", "non_soumis", "zero"): "non_soumis",
+        ("potential", "soumis", "zero"): "non_soumis",
+        ("potential", "soumis_ou_pac", "zero"): "non_soumis",
+        ("potential", "action_requise", "zero"): "non_soumis",
+        ("potential", "non_soumis", "zero"): "non_soumis",
+        ("inside_wetlands_dpt", "soumis", "zero"): "non_soumis",
+        ("inside_wetlands_dpt", "soumis_ou_pac", "zero"): "non_soumis",
+        ("inside_wetlands_dpt", "action_requise", "zero"): "non_soumis",
+        ("inside_wetlands_dpt", "non_soumis", "zero"): "non_soumis",
+        ("outside", "soumis", "zero"): "non_soumis",
+        ("outside", "soumis_ou_pac", "zero"): "non_soumis",
+        ("outside", "action_requise", "zero"): "non_soumis",
+        ("outside", "non_soumis", "zero"): "non_soumis",
+        ("inside", "soumis", "gt_0"): "interdit",
+        ("inside", "soumis_ou_pac", "gt_0"): "interdit",
+        ("inside", "action_requise", "gt_0"): "a_verifier",
+        ("inside", "non_soumis", "gt_0"): "non_soumis",
+        ("close_to", "soumis", "gt_0"): "action_requise_proche_interdit",
+        ("close_to", "soumis_ou_pac", "gt_0"): "action_requise_proche_interdit",
+        ("close_to", "action_requise", "gt_0"): "action_requise_interdit",
+        ("close_to", "non_soumis", "gt_0"): "non_soumis",
+        ("potential", "soumis", "gt_0"): "action_requise_dans_doute_interdit",
+        ("potential", "soumis_ou_pac", "gt_0"): "action_requise_dans_doute_interdit",
+        ("potential", "action_requise", "gt_0"): "action_requise_interdit",
+        ("potential", "non_soumis", "gt_0"): "non_soumis",
+        ("inside_wetlands_dpt", "soumis", "gt_0"): "action_requise_tout_dpt_interdit",
+        (
+            "inside_wetlands_dpt",
+            "soumis_ou_pac",
+            "gt_0",
+        ): "action_requise_tout_dpt_interdit",
+        ("inside_wetlands_dpt", "action_requise", "gt_0"): "action_requise_interdit",
+        ("inside_wetlands_dpt", "non_soumis", "gt_0"): "non_soumis",
+        ("outside", "soumis", "gt_0"): "non_soumis_dehors",
+        ("outside", "soumis_ou_pac", "gt_0"): "non_soumis_dehors",
+        ("outside", "action_requise", "gt_0"): "non_soumis_dehors",
+        ("outside", "non_soumis", "gt_0"): "non_soumis_dehors",
     }
 
     RESULT_MATRIX = {
@@ -366,8 +390,9 @@ class ImpactZoneHumideIOTA(ZoneHumideMixin, SelfDeclarationMixin, CriterionEvalu
             wetland_status = "outside"
 
         iota_result = self.moulinette.loi_sur_leau.result
+        created_surface = "zero" if self.catalog["created_surface"] == 0 else "gt_0"
 
-        return wetland_status, iota_result
+        return wetland_status, iota_result, created_surface
 
     def get_map(self):
         map_polygons = []
@@ -456,18 +481,30 @@ class ImpactZoneHumideIOTAStrict(
     ]
 
     CODE_MATRIX = {
-        ("inside", "soumis"): "interdit",
-        ("inside", "soumis_ou_pac"): "interdit",
-        ("inside", "action_requise"): "a_verifier",
-        ("inside", "non_soumis"): "non_soumis",
-        ("close_to", "soumis"): "action_requise_proche_interdit",
-        ("close_to", "soumis_ou_pac"): "action_requise_proche_interdit",
-        ("close_to", "action_requise"): "action_requise_interdit",
-        ("close_to", "non_soumis"): "non_soumis",
-        ("outside", "soumis"): "non_soumis_dehors",
-        ("outside", "soumis_ou_pac"): "non_soumis_dehors",
-        ("outside", "action_requise"): "non_soumis_dehors",
-        ("outside", "non_soumis"): "non_soumis_dehors",
+        ("inside", "soumis", "zero"): "non_soumis",
+        ("inside", "soumis_ou_pac", "zero"): "non_soumis",
+        ("inside", "action_requise", "zero"): "non_soumis",
+        ("inside", "non_soumis", "zero"): "non_soumis",
+        ("close_to", "soumis", "zero"): "non_soumis",
+        ("close_to", "soumis_ou_pac", "zero"): "non_soumis",
+        ("close_to", "action_requise", "zero"): "non_soumis",
+        ("close_to", "non_soumis", "zero"): "non_soumis",
+        ("outside", "soumis", "zero"): "non_soumis",
+        ("outside", "soumis_ou_pac", "zero"): "non_soumis",
+        ("outside", "action_requise", "zero"): "non_soumis",
+        ("outside", "non_soumis", "zero"): "non_soumis",
+        ("inside", "soumis", "gt_0"): "interdit",
+        ("inside", "soumis_ou_pac", "gt_0"): "interdit",
+        ("inside", "action_requise", "gt_0"): "a_verifier",
+        ("inside", "non_soumis", "gt_0"): "non_soumis",
+        ("close_to", "soumis", "gt_0"): "action_requise_proche_interdit",
+        ("close_to", "soumis_ou_pac", "gt_0"): "action_requise_proche_interdit",
+        ("close_to", "action_requise", "gt_0"): "action_requise_interdit",
+        ("close_to", "non_soumis", "gt_0"): "non_soumis",
+        ("outside", "soumis", "gt_0"): "non_soumis_dehors",
+        ("outside", "soumis_ou_pac", "gt_0"): "non_soumis_dehors",
+        ("outside", "action_requise", "gt_0"): "non_soumis_dehors",
+        ("outside", "non_soumis", "gt_0"): "non_soumis_dehors",
     }
 
     RESULT_MATRIX = {
@@ -493,8 +530,9 @@ class ImpactZoneHumideIOTAStrict(
             wetland_status = "outside"
 
         iota_result = self.moulinette.loi_sur_leau.result
+        created_surface = "zero" if self.catalog["created_surface"] == 0 else "gt_0"
 
-        return wetland_status, iota_result
+        return wetland_status, iota_result, created_surface
 
     def get_map(self):
         map_polygons = []
