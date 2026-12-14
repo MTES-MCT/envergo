@@ -1,3 +1,13 @@
+{% comment %}
+  Per-hedge detail table for the single procedure (régime unique).
+
+  Flags:
+  - show_ru_columns: show zone, density and RU coefficient columns
+  - show_zone_sensible: show the "En zone sensible (ZNIEFF 1)" column
+  - show_partial_result: show the EP partial result column (debug)
+  - show_ep_columns: show the EP bonus and increased coefficient columns
+  - table_class: css classes of the table container
+{% endcomment %}
 <div class="{{ table_class|default:'fr-table fr-table--no-caption' }}">
   <div class="fr-table__wrapper">
     <div class="fr-table__container">
@@ -9,10 +19,20 @@
               <th scope="col">Haie</th>
               <th scope="col">Type</th>
               <th scope="col">Longueur</th>
-              <th scope="col">Zone</th>
-              <th scope="col">Seuil densité</th>
-              <th scope="col">Densité</th>
-              {% if show_ep_columns %}
+              {% if show_ru_columns %}
+                <th scope="col">Zone</th>
+                <th scope="col">
+                  Densité moyenne
+                  <br />
+                  de la zone
+                </th>
+                <th scope="col">
+                  Densité par rapport
+                  <br />
+                  à la zone
+                </th>
+              {% endif %}
+              {% if show_zone_sensible %}
                 <th scope="col">
                   En zone sensible
                   <br />
@@ -20,11 +40,13 @@
                 </th>
               {% endif %}
               {% if show_partial_result %}<th scope="col">Résultat partiel</th>{% endif %}
-              <th scope="col">
-                Coefficient compensation
-                <br />
-                régime unique
-              </th>
+              {% if show_ru_columns %}
+                <th scope="col">
+                  Coefficient compensation
+                  <br />
+                  régime unique
+                </th>
+              {% endif %}
               {% if show_ep_columns %}
                 <th scope="col">
                   Majoration
@@ -41,24 +63,26 @@
                 <th scope="row">{{ row.hedge_id }}</th>
                 <td>{{ row.hedge_type }}</td>
                 <td>{{ row.length }} m</td>
-                <td>
-                  {% if config.has_ru_zonage %}
-                    {{ row.zone_id|default:"-" }}
-                  {% else %}
-                    -
-                  {% endif %}
-                </td>
-                <td>
-                  {% if row.x_densite != None %}
-                    {{ row.x_densite }} ml/ha
-                  {% else %}
-                    -
-                  {% endif %}
-                </td>
-                <td>{{ row.high_density|yesno:"Haute,Basse,-" }}</td>
-                {% if show_ep_columns %}<td>{{ row.in_zone_sensible|yesno:"Oui,Non" }}</td>{% endif %}
+                {% if show_ru_columns %}
+                  <td>
+                    {% if config.has_ru_zonage %}
+                      {{ row.zone_id|default:"-" }}
+                    {% else %}
+                      -
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if row.x_densite != None %}
+                      {{ row.x_densite }} ml/ha
+                    {% else %}
+                      -
+                    {% endif %}
+                  </td>
+                  <td>{{ row.high_density|yesno:"Haute,Basse,-" }}</td>
+                {% endif %}
+                {% if show_zone_sensible %}<td>{{ row.in_zone_sensible|yesno:"Oui,Non" }}</td>{% endif %}
                 {% if show_partial_result %}<td>{{ row.partial_result }}</td>{% endif %}
-                <td>{{ row.coeff_ru_brut|floatformat:"2" }}</td>
+                {% if show_ru_columns %}<td>{{ row.coeff_ru_brut|floatformat:"2" }}</td>{% endif %}
                 {% if show_ep_columns %}
                   <td>{{ row.applied_ep_bonus|floatformat:"2"|default:"—" }}</td>
                   <td>{{ row.coeff_ru_majore|floatformat:"2"|default:"—" }}</td>
