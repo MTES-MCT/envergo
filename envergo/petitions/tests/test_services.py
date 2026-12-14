@@ -583,7 +583,7 @@ def test_ep_normandie_get_instructor_view_context(france_map):  # noqa
             "parc_jardin": {
                 "TO_PLANT": [],
                 "TO_REMOVE": [],
-                "label": "Dans le parc ou jardin d'une " "habitation",
+                "label": "Dans un jardin ou un parc d'une habitation",
             },
             "place_publique": {
                 "TO_PLANT": [],
