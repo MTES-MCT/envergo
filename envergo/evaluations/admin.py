@@ -506,7 +506,7 @@ class EvaluationAdmin(admin.ModelAdmin):
 
         context = build_regulatory_notice_context(evaluation, moulinette, request)
 
-        if settings.DEBUG and request.GET.get("debug", ""):
+        if request.GET.get("debug", ""):
             return TemplateResponse(
                 request, "evaluations/admin/generate_pdf.html", context
             )
@@ -516,6 +516,7 @@ class EvaluationAdmin(admin.ModelAdmin):
             "evaluations/admin/generate_pdf.html",
             context,
             filename=f"Avis-envergo-{evaluation.reference}.pdf",
+            options={"pdf_variant": "pdf/a-3u"},
         )
 
     @admin.display(description=_("Sent history"))

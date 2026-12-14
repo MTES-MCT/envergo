@@ -218,8 +218,7 @@
       <!-- Objet / Référence -->
       <h1 class="fr-mb-0">Objet : avis réglementaire Envergo</h1>
       <p>Référence : {{ evaluation.reference }}</p>
-      <p>Le {{ published_version.created_at|official_date }}</p>
-
+      {% if published_version.created_at %}<p>Le {{ published_version.created_at|official_date }}</p>{% endif %}
       <!-- Projet concerné -->
       <h2>Projet concerné :</h2>
       <dl class="fr-mb-0 fr-raw-list">
