@@ -419,7 +419,7 @@ python-discovery==1.9.9
     # via virtualenv
 python-magic==0.4.27
     # via -r base.txt
-python-slugify==9.2.0
+python-slugify==9.2.1
     # via -r base.txt
 python-stdnum==2.2
     # via

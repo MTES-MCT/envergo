@@ -261,7 +261,7 @@ python-dateutil==2.9.0.post0
     #   celery
 python-magic==0.4.27
     # via -r base.txt
-python-slugify==9.2.0
+python-slugify==9.2.1
     # via -r base.txt
 python-stdnum==2.2
     # via
