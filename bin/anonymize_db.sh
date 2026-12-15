@@ -55,11 +55,11 @@ if [ -t 0 ]; then
     fi
 fi
 
-# Both files run in a single session (anonymization.sql uses the pg_temp
-# functions of pseudonymization.sql) and a single transaction: a failure
-# leaves the base untouched.
+# All files run in a single session (functions.sql defines the pg_temp
+# functions the others use) and a single transaction: a failure leaves the
+# base untouched.
 SQL_DIR="$(dirname "$0")/sql"
-sql_files=(-f "$SQL_DIR/pseudonymization.sql")
+sql_files=(-f "$SQL_DIR/functions.sql" -f "$SQL_DIR/pseudonymization.sql")
 if [ "$MODE" = anonymization ]; then
     sql_files+=(-f "$SQL_DIR/anonymization.sql")
 fi

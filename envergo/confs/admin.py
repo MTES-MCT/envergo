@@ -6,6 +6,26 @@ from django.contrib import admin
 from django.utils.html import format_html
 
 from envergo.confs.models import SETTINGS_HELP, HostedFile, Setting, TopBar
+from envergo.utils.forms import AllowedFileTypesMixin
+from envergo.utils.validators import CSV_MIME_TYPES, ZIP_MIME_TYPES
+
+# Hosted files are served from our own domain, so any type a browser can
+# execute (HTML, SVG, XML…) would allow stored XSS. Never add one here.
+HOSTED_FILE_ALLOWED_TYPES = {
+    ".pdf": {"application/pdf"},
+    ".png": {"image/png"},
+    ".jpg": {"image/jpeg"},
+    ".jpeg": {"image/jpeg"},
+    ".webp": {"image/webp"},
+    ".zip": ZIP_MIME_TYPES,
+    ".csv": CSV_MIME_TYPES,
+    ".odt": {"application/vnd.oasis.opendocument.text"},
+    ".ods": {"application/vnd.oasis.opendocument.spreadsheet"},
+    ".docx": {
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    },
+    ".xlsx": {"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
+}
 
 
 class TopBarAdminForm(forms.ModelForm):
@@ -49,8 +69,17 @@ class SettingAdmin(admin.ModelAdmin):
         return super().render_change_form(request, context, add, change, form_url, obj)
 
 
+class HostedFileAdminForm(AllowedFileTypesMixin, forms.ModelForm):
+    allowed_file_types = {"file": HOSTED_FILE_ALLOWED_TYPES}
+
+    class Meta:
+        model = HostedFile
+        fields = "__all__"
+
+
 @admin.register(HostedFile)
 class HostedFileAdmin(admin.ModelAdmin):
+    form = HostedFileAdminForm
     list_display = ["name", "public_url_short", "uploaded_by", "created_at"]
     fields = ("file", "name", "description", "public_url")
     readonly_fields = ("public_url",)

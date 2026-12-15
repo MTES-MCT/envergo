@@ -244,6 +244,73 @@ def test_evalenv_terrain_assiette_systematique():
 
 
 # ---------------------------------------------------------------------------
+# Aire de stationnement (rubrique 41)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "stationnement, nb_depot, expected_result",
+    [
+        ("lt_50", "lt_50", "non_soumis"),
+        ("public", "lt_50", "cas_par_cas"),
+        ("private", "lt_50", "non_soumis"),
+        ("lt_50", "gte_50", "cas_par_cas"),
+        ("public", "gte_50", "cas_par_cas"),
+        ("private", "gte_50", "cas_par_cas"),
+    ],
+)
+def test_evalenv_aire_de_stationnement(stationnement, nb_depot, expected_result):
+    data = _bizou_data(
+        500,
+        **{
+            "evalenv_rubrique_41-activate": "on",
+            "evalenv_rubrique_41-stationnement": stationnement,
+            "evalenv_rubrique_41-nb_depot": nb_depot,
+        },
+    )
+    moulinette = MoulinetteAmenagement(data)
+    assert moulinette.eval_env.aire_de_stationnement.result == expected_result
+
+
+def test_evalenv_aire_de_stationnement_depot_cas_par_cas(admin_client):
+    ConfigAmenagementFactory()
+
+    url = reverse("moulinette_result")
+    params = (
+        "created_surface=500&final_surface=500&lng=-1.54394&lat=47.21381"
+        "&evalenv_rubrique_41-activate=on&evalenv_rubrique_41-stationnement=lt_50"
+        "&evalenv_rubrique_41-nb_depot=gte_50"
+    )
+    res = admin_client.get(f"{url}?{params}")
+
+    assert res.status_code == 200
+    assertTemplateUsed(
+        res, "moulinette/eval_env/aire_de_stationnement_cas_par_cas.html"
+    )
+    content = res.content.decode()
+    assert "ou d’un dépôt de véhicules, comportant 50 emplacements ou plus" in content
+    assert "≥ 50 unités" in content
+
+
+def test_evalenv_aire_de_stationnement_private_non_soumis(admin_client):
+    ConfigAmenagementFactory()
+
+    url = reverse("moulinette_result")
+    params = (
+        "created_surface=500&final_surface=500&lng=-1.54394&lat=47.21381"
+        "&evalenv_rubrique_41-activate=on&evalenv_rubrique_41-stationnement=private"
+        "&evalenv_rubrique_41-nb_depot=lt_50"
+    )
+    res = admin_client.get(f"{url}?{params}")
+
+    assert res.status_code == 200
+    assertTemplateUsed(res, "moulinette/eval_env/aire_de_stationnement_non_soumis.html")
+    content = res.content.decode()
+    assert "ou d’un dépôt de véhicules de plus de 50 emplacements" in content
+    assert "≥ 50 unités privées" in content
+
+
+# ---------------------------------------------------------------------------
 # View-level tests — optional criteria rendering
 # ---------------------------------------------------------------------------
 
@@ -276,7 +343,7 @@ def test_evalenv_non_soumis_missing_optional_criteria(admin_client):
     url = reverse("moulinette_result")
     params = (
         "created_surface=500&final_surface=500&lng=-1.54394&lat=47.21381"
-        "&evalenv_rubrique_41-activate=on&evalenv_rubrique_41-nb_emplacements=0_49"
+        "&evalenv_rubrique_41-activate=on&evalenv_rubrique_41-stationnement=lt_50"
     )
     res = admin_client.get(f"{url}?{params}")
 
@@ -290,8 +357,8 @@ def test_evalenv_non_soumis_optional_criteria(admin_client):
     url = reverse("moulinette_result")
     params = (
         "created_surface=500&final_surface=500&lng=-1.54394&lat=47.21381"
-        "&evalenv_rubrique_41-activate=on&evalenv_rubrique_41-nb_emplacements=0_49"
-        "&evalenv_rubrique_41-type_stationnement=public"
+        "&evalenv_rubrique_41-activate=on&evalenv_rubrique_41-stationnement=lt_50"
+        "&evalenv_rubrique_41-nb_depot=lt_50"
     )
     res = admin_client.get(f"{url}?{params}")
 

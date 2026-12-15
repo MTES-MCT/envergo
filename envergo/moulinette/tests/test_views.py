@@ -297,8 +297,8 @@ def test_moulinette_qo_form_with_missing_data_redirects_to_additional_forms(clie
         "created_surface": 30000,
         "final_surface": 30000,
         "evalenv_rubrique_41-activate": True,
-        "evalenv_rubrique_41-type_stationnement": "public",
-        "evalenv_rubrique_41-nb_emplacements": "gte_50",
+        "evalenv_rubrique_41-stationnement": "public",
+        "evalenv_rubrique_41-nb_depot": "gte_50",
     }
     # Missing data :
     # - Opération d'aménagement ?
@@ -317,8 +317,8 @@ def test_moulinette_invalid_qo_form_displays_error(client):
         "created_surface": 800,
         "final_surface": 800,
         "evalenv_rubrique_41-activate": True,
-        "evalenv_rubrique_41-type_stationnement": "public",
-        # Missing nb emplacements field
+        "evalenv_rubrique_41-stationnement": "public",
+        # Missing nb_depot field
     }
     # No additional questions are necessary, but the qo form is invalid
     res = client.post(url, data, follow=True)

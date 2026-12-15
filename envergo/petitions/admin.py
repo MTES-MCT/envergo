@@ -18,10 +18,16 @@ from envergo.petitions.models import (
     ResultSnapshot,
     Simulation,
 )
-from envergo.petitions.services import get_demarche_numerique_dossier
+from envergo.petitions.services import (
+    get_demarche_numerique_dossier,
+    project_instructor_url,
+)
 from envergo.users.models import User
-from envergo.utils.validators import validate_mime
+from envergo.utils.forms import AllowedFileTypesMixin
+from envergo.utils.validators import ZIP_MIME_TYPES
 from envergo.utils.widgets import JSONWidget
+
+DN_ARCHIVE_ALLOWED_TYPES = {".zip": ZIP_MIME_TYPES}
 
 logger = logging.getLogger(__name__)
 
@@ -86,19 +92,17 @@ class UserMultipleChoiceField(forms.ModelMultipleChoiceField):
         return obj.email
 
 
-def validate_zip(value):
-    validate_mime(value, ["application/zip"])
-
-
 def validate_dn_file_size(value):
     size_limit = settings.DEMARCHE_NUMERIQUE["ARCHIVE_MAX_SIZE"]
     if value.size > size_limit:
         raise ValidationError(
-            "Le fichier excède la taille maximale autorisée de 50 Mo."
+            "Le fichier excède la taille maximale autorisée de 70 Mo."
         )
 
 
-class PetitionProjectAdminForm(forms.ModelForm):
+class PetitionProjectAdminForm(AllowedFileTypesMixin, forms.ModelForm):
+    allowed_file_types = {"dn_archive": DN_ARCHIVE_ALLOWED_TYPES}
+
     followed_by = UserMultipleChoiceField(
         label="Instructeurs suivant le projet",
         queryset=User.objects.all().order_by("email"),
@@ -110,9 +114,9 @@ class PetitionProjectAdminForm(forms.ModelForm):
         label="Archive Démarche Numérique",
         required=False,
         help_text="""Format autorisé: zip.<br>
-        Taille maximale autorisée : 50 Mo.
+        Taille maximale autorisée : 70 Mo.
         """,
-        validators=[validate_zip, validate_dn_file_size],
+        validators=[validate_dn_file_size],
     )
 
     class Meta:
@@ -148,6 +152,7 @@ class PetitionProjectAdmin(admin.ModelAdmin):
         AuthorizationSwitchFilter,
     ]
     readonly_fields = [
+        "instruction_url",
         "last_result_snapshot",
         "silence_rule",
         "silence_deadline",
@@ -205,7 +210,12 @@ class PetitionProjectAdmin(admin.ModelAdmin):
     def get_fields(self, request, obj=None):
         fields = list(super().get_fields(request, obj))
 
+        fields.remove("instruction_url")
         fields.remove("last_result_snapshot")
+
+        # The instruction page exists only once the dossier is submitted.
+        if obj and obj.demarche_numerique_date_depot:
+            fields.insert(0, "instruction_url")
 
         if obj:
             index = fields.index("hedge_data") + 1
@@ -256,6 +266,11 @@ class PetitionProjectAdmin(admin.ModelAdmin):
     """,
             pretty,
         )
+
+    @admin.display(description="Lien vers le portail d'instruction")
+    def instruction_url(self, obj):
+        url = project_instructor_url(obj)
+        return format_html('<a href="{}" target="_blank">{}</a>', url, url)
 
 
 class InvitationTokenAdminForm(forms.ModelForm):

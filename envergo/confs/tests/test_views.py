@@ -80,6 +80,31 @@ class TestPublicFileDownloadView:
             "/internal-s3-public/documents/formulaire-simplifi%C3%A9.pdf"
         )
 
+    @pytest.mark.parametrize(
+        "filename, disposition",
+        [
+            ("guide.pdf", None),
+            ("carte.png", None),
+            ("photo.JPG", None),
+            ("photo.webp", None),
+            ("carte.svg", "attachment"),
+            ("page.html", "attachment"),
+            ("data.xml", "attachment"),
+            ("archive.zip", "attachment"),
+            ("guide.pdf.gz", "attachment"),
+            ("sans-extension", "attachment"),
+        ],
+    )
+    def test_nginx_mode_downloads_unsafe_types(
+        self, client, settings, filename, disposition
+    ):
+        settings.SERVE_FILES_LOCALLY = False
+        hosted_file = self.make_hosted_file(filename)
+        response = client.get(
+            reverse("public_file_download", kwargs={"file_path": hosted_file.file.name})
+        )
+        assert response.get("Content-Disposition") == disposition
+
 
 class TestPrivateFileDownloadViewLocal:
     """The /fichiers-prives/ view serves from MEDIA_ROOT in local mode."""
@@ -189,3 +214,18 @@ class TestPrivateFileDownloadViewNginx:
                 continue
             assert "scw.cloud" not in value
             assert self.BUCKET not in value
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            # Private files are downloaded even when their type is safe.
+            "media/evaluations/avis.pdf",
+            "media/maps/carte.png",
+            "media/maps/carte.svg",
+            "upload/requests/REF/plan.pdf",
+            "upload/requests/REF/photo.jpg",
+        ],
+    )
+    def test_always_downloads(self, client, path):
+        response = client.get(f"/fichiers-prives/{path}?{SIGNED_QUERY}")
+        assert response.get("Content-Disposition") == "attachment"

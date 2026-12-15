@@ -558,7 +558,7 @@ Le développement d'une fonctionnalité se déroule classiquement ainsi.
 Deux possibilités existent pour la mise en disponibilité d'un environnement de recette :
 
 - 1/ création d'une « review app » manuellement via scalingo ;
-- 2/ utilisation de l'environnement de recette permanent `envergo.incubateur.net`.
+- 2/ utilisation de l'environnement de recette permanent, accessible via `envergo.incubateur.net` ou `haie.incubateur.net`.
 
 Les « review app » peuvent être créées manuellement à l'envi depuis l'interface
 de Scalingo. Une review app est automatiquement supprimée lorsque la Pull Request
@@ -580,14 +580,16 @@ Les scripts utilisés sont dans le répertoire `bin`.
 
 Le workflow à suivre :
 
-0. Consulter le calendrier d'équipe pour vérifier qu'aucune formation ou démo importante n'est en cours
-1. Envoyer un message sur le canal #startup-envergo-produit pour prévenir de la mise en production imminente
-2. S'assurer du bon fonctionnement de main en local (notamment les nouvelles fonctionnalités)
-3. Si la CI est ok sur la branche main, fusionner main dans prod et pousser la branche prod
-4. Quand le déploiement est terminé, vérifier que le site est bien accessible
-5. Prévenir sur le canal de la finalisation de la mise en prod
-6. Fusionner la branche main dans staging et pousser la branche staging
-7. (facultatif) fusionner et tester les mises à jour de dépendance proposées par Snyk
+0. Consulter le calendrier d’équipe pour vérifier qu’aucune formation ou démo importante n’est en cours.
+1. Envoyer un message sur le canal #commun-produit pour prévenir de la mise en production imminente.
+2. S’assurer du bon fonctionnement de `main` en local (notamment les nouvelles fonctionnalités).
+3. Si la CI est ok sur la branche `main`, fusionner `main` dans prod et pousser la branche prod.
+4. Quand le déploiement est terminé, vérifier que le site est bien accessible.
+5. [Créer une release Github sur la branche prod](https://github.com/MTES-MCT/envergo/releases/new?target=prod&tag=2026.12.dd) en utilisant le bouton "generate release notes" pour faciliter le travail de læ PO
+6. Prévenir sur le canal de la finalisation de la mise en prod.
+7. Vérifier le besoin d’actions manuelles « post mise en prod » 👀 sur l’outil de ticketing.
+8. Fusionner la branche `main` dans staging et pousser la branche staging.
+9. (facultatif) fusionner et tester les mises à jour de dépendance proposées par Snyk.
 
 Les tickets sont déplacés de "Fusionnés" à "Done en prod" par læ PO.
 

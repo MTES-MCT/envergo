@@ -47,6 +47,7 @@ def settings_context(_request):
         "CRISP_WEBSITE_ID": crisp_website_id,
         "HAIE_FAQ_URLS": settings.HAIE_FAQ_URLS,
         "DISPLAY_TEACHING_TOPBAR": settings.DISPLAY_TEACHING_TOPBAR,
+        "URL_GUIDE_NOMENCLATURE": settings.URL_GUIDE_NOMENCLATURE,
     }
 
 

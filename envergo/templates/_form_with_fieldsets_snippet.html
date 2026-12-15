@@ -4,9 +4,12 @@
 
 {% include '_form_header.html' with form=form %}
 
-{% for name, fields in form.fieldsets.items %}
+{% for name, hint, fields in form.fieldsets_for_display %}
 
-  <h6>{{ name }}</h6>
+  {% if name %}
+    <h6 {% if hint %}class="fr-mb-0"{% endif %}>{{ name }}</h6>
+  {% endif %}
+  {% if hint %}<p class="fr-hint-text fr-mb-3w">{{ hint }}</p>{% endif %}
   {% for field_name in fields %}
     {% with form|get_item:field_name as field %}
       {% render_field field %}
