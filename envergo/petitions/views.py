@@ -93,6 +93,7 @@ from envergo.petitions.models import (
     PetitionProject,
     Simulation,
     StatusLog,
+    coordinator_followers_qs,
 )
 from envergo.petitions.services import (
     DEMARCHE_NUMERIQUE_STATUS_MAPPING,
@@ -107,7 +108,6 @@ from envergo.petitions.services import (
     send_message_dossier_ds,
 )
 from envergo.petitions.templatetags.petitions import format_ds_number
-from envergo.users.models import User
 from envergo.utils.tchap import notify
 from envergo.utils.tools import generate_key, get_base_url
 from envergo.utils.urls import extract_param_from_url, remove_mtm_params, update_qs
@@ -115,15 +115,6 @@ from envergo.utils.urls import extract_param_from_url, remove_mtm_params, update
 logger = logging.getLogger(__name__)
 
 INVITATION_TOKEN_MATOMO_TAG = "invitation_dossier"
-
-
-def coordinator_followers_qs():
-    return (
-        User.objects.filter(is_superuser=False)
-        .filter(is_coordinator=True)
-        .filter(followed_petition_projects=OuterRef("pk"))
-        .filter(departments=OuterRef("department"))
-    )
 
 
 class PetitionProjectList(LoginRequiredMixin, ListView):
@@ -193,60 +184,22 @@ class PetitionProjectList(LoginRequiredMixin, ListView):
         return self._base_qs
 
     def get_queryset(self):
-        return self.apply_filters(self.get_base_queryset())
+        queryset = self.apply_filters(self.get_base_queryset())
+        if not self.request.GET.get("show_closed"):
+            queryset = queryset.open()
+        return queryset
 
     def get_search_query(self):
         return self.request.GET.get("q", "").strip()
 
-    def apply_search(self, queryset):
-        """Keep the dossiers matching the search query, if any."""
-        query = self.get_search_query()
-        if not query:
-            return queryset
-
-        condition = Q(reference__icontains=query)
-
-        # Split the search text into pure alphanumeric words to allow separator omission
-        # (e.g. "saint pardon" finds "Saint-Pardon-De-Conques")
-        words = "".join(c if c.isalnum() else " " for c in query).split()
-        if words:
-            words_condition = Q()
-            for word in words:
-                words_condition &= (
-                    Q(applicant_name__unaccent__icontains=word)
-                    | Q(organization__unaccent__icontains=word)
-                    | Q(city__unaccent__icontains=word)
-                )
-            condition |= words_condition
-        # A numéro de dossier as typed by an instructor: digits, maybe with dashes or spaces.
-        digits = "".join(query.split()).replace("-", "")
-        if digits.isdecimal():
-            condition |= Q(demarche_numerique_dossier_number__contains=digits)
-        return queryset.filter(condition)
-
-    def apply_filters(self, queryset, include_closed=False):
-        """Apply user-facing filter GET params to the queryset.
-
-        `include_closed` keeps the closed dossiers whatever the « show closed » filter says.
-        """
+    def apply_filters(self, queryset):
+        """Apply the search, « followed by » and category filters from the GET params."""
         params = self.request.GET
-        queryset = self.apply_search(queryset)
-
-        followed_by = params.get("followed_by", "off")
-        if followed_by == "me":
-            queryset = queryset.filter(followed_up=True)
-        elif followed_by == "nobody":
-            queryset = queryset.filter(~Exists(coordinator_followers_qs()))
-
-        if not params.get("show_closed") and not include_closed:
-            queryset = queryset.exclude(stage=STAGES.closed)
-
-        categories = params.getlist("category")
-        all_category_values = [c.value for c in HedgeCategory]
-        if categories and set(categories) != set(all_category_values):
-            queryset = queryset.filter(_category__in=categories)
-
-        return queryset
+        return (
+            queryset.matching(self.get_search_query())
+            .followed_by(params.get("followed_by", "off"), self.request.user)
+            .in_categories(params.getlist("category"))
+        )
 
     def get_active_filters(self):
         """Build a dict of current filter state for the template."""
@@ -281,16 +234,16 @@ class PetitionProjectList(LoginRequiredMixin, ListView):
         active_filters = self.get_active_filters()
         context["active_filters"] = active_filters
 
-        # if a search has no result, we check if there is "closed" project that is responding to the search criteria.
+        # When a search finds no open dossier, count the closed dossiers it matches.
         context["closed_matches_count"] = 0
         if (
             not context["object_list"]
             and active_filters["q"]
             and not active_filters["show_closed"]
         ):
-            context["closed_matches_count"] = self.apply_filters(
-                self.get_base_queryset(), include_closed=True
-            ).count()
+            context["closed_matches_count"] = (
+                self.apply_filters(self.get_base_queryset()).closed().count()
+            )
 
         return context
 

@@ -11,7 +11,7 @@ from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.files.base import ContentFile
 from django.db import models, transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import QueryDict
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -37,6 +37,7 @@ from envergo.petitions.services import (
     log_dossier_submission_event,
     update_demarche_numerique_status,
 )
+from envergo.users.models import User
 from envergo.utils.models import ResultSnapshotBase
 from envergo.utils.urls import extract_param_from_url, update_qs
 
@@ -164,8 +165,65 @@ def declaration_due_date(submission_date: date) -> date:
     return submission_date + relativedelta(months=2)
 
 
+def coordinator_followers_qs():
+    return (
+        User.objects.filter(is_superuser=False)
+        .filter(is_coordinator=True)
+        .filter(followed_petition_projects=OuterRef("pk"))
+        .filter(departments=OuterRef("department"))
+    )
+
+
 class PetitionProjectQuerySet(models.QuerySet):
     """Named selections of petition projects."""
+
+    def matching(self, query: str):
+        """The dossiers matching the search query, or all of them without a query."""
+        if not query:
+            return self
+
+        condition = Q(reference__icontains=query)
+
+        # Split the search text into pure alphanumeric words to allow separator omission
+        # (e.g. "saint pardon" finds "Saint-Pardon-De-Conques")
+        words = "".join(c if c.isalnum() else " " for c in query).split()
+        if words:
+            words_condition = Q()
+            for word in words:
+                words_condition &= (
+                    Q(applicant_name__unaccent__icontains=word)
+                    | Q(organization__unaccent__icontains=word)
+                    | Q(city__unaccent__icontains=word)
+                )
+            condition |= words_condition
+        # A numéro de dossier as typed by an instructor: digits, maybe with dashes or spaces.
+        digits = "".join(query.split()).replace("-", "")
+        if digits.isdecimal():
+            condition |= Q(demarche_numerique_dossier_number__contains=digits)
+        return self.filter(condition)
+
+    def followed_by(self, value: str, user):
+        """The dossiers followed by `user` ("me"), by no coordinator ("nobody"), or all of them."""
+        if value == "me":
+            return self.filter(followed_by=user)
+        if value == "nobody":
+            return self.filter(~Exists(coordinator_followers_qs()))
+        return self
+
+    def in_categories(self, categories: list[str]):
+        """The dossiers in the given categories, or all of them when none or all are given."""
+        all_category_values = {c.value for c in HedgeCategory}
+        if categories and set(categories) != all_category_values:
+            return self.filter(_category__in=categories)
+        return self
+
+    def open(self):
+        """The dossiers not closed."""
+        return self.exclude(stage=STAGES.closed)
+
+    def closed(self):
+        """The closed dossiers."""
+        return self.filter(stage=STAGES.closed)
 
     def regime_unique(self):
         """The dossiers under the régime unique."""
