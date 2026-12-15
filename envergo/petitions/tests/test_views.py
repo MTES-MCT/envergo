@@ -1732,6 +1732,13 @@ def test_petition_project_list_filter_pagination(haie_coordinator_44, client, si
     assert response.context["page_obj"].paginator.count == 5
 
 
+def get_search_clear_href(response):
+    match = re.search(
+        r'<a href="([^"]*)"\s+id="dossier-search-clear"', response.content.decode()
+    )
+    return match.group(1)
+
+
 def test_petition_project_list_search_clear_link(haie_coordinator_44, client, site):
     """The search clear link drops the query and page, keeping other filters."""
 
@@ -1747,16 +1754,13 @@ def test_petition_project_list_search_clear_link(haie_coordinator_44, client, si
         project_list_url,
         {"q": "foo", "followed_by": "me", "category": "ru", "show_closed": "1"},
     )
-    clear_url = response.context["clear_search_url"]
-    assert clear_url.startswith(f"{project_list_url}?")
-    assert "q=" not in clear_url
-    assert "followed_by=me" in clear_url
-    assert "category=ru" in clear_url
-    assert "show_closed=1" in clear_url
-    assert 'id="dossier-search-clear"' in response.content.decode()
+    assert (
+        get_search_clear_href(response)
+        == "?followed_by=me&amp;category=ru&amp;show_closed=1"
+    )
 
     response = client.get(project_list_url, {"q": "foo", "page": "1"})
-    assert response.context["clear_search_url"] == project_list_url
+    assert get_search_clear_href(response) == "?"
 
 
 def test_petition_project_list_htmx_response(haie_coordinator_44, client, site):
