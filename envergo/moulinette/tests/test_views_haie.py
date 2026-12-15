@@ -271,6 +271,45 @@ def test_debug_result(client):
     # assertTemplateUsed(res, "haie/moulinette/result_debug.html")
 
 
+@pytest.mark.parametrize(
+    "prohibition_range,document_url,expected_text",
+    (
+        pytest.param(
+            DateRange(date(2027, 3, 1), date(2027, 9, 1)),
+            "https://example.org/carte.pdf",
+            "interdits du 1er mars au 31 août inclus par arrêté préfectoral",
+            id="period_wins_over_document",
+        ),
+        pytest.param(
+            None,
+            "https://example.org/carte.pdf",
+            'href="https://example.org/carte.pdf"',
+            id="document_without_period",
+        ),
+        pytest.param(
+            None,
+            "",
+            "Pour les bénéficiaires des aides de la Politique Agricole Commune",
+            id="neither_period_nor_document",
+        ),
+    ),
+)
+def test_maintenance_result_shows_the_prohibition_rule(
+    client, prohibition_range, document_url, expected_text
+):
+    """Maintenance works show the period, else the prefectoral map, else the subsidy rules."""
+    DCConfigHaieFactory(
+        prohibition_range=prohibition_range,
+        prohibition_range_document_url=document_url,
+    )
+
+    url = reverse("moulinette_result")
+    params = "department=44&element=haie&travaux=entretien&contexte=non"
+    res = client.get(f"{url}?{params}")
+
+    assert expected_text in res.content.decode()
+
+
 def test_debug_result_shows_the_prohibition_period(client):
     """The debug page shows the prohibition period of the simulated hedges."""
     DCConfigHaieFactory(prohibition_range=DateRange(date(2027, 3, 1), date(2027, 9, 1)))
