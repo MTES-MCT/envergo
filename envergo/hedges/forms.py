@@ -361,13 +361,12 @@ class LatLngForm(forms.Form):
     lng = forms.FloatField()
 
     def clean_lng(self):
-        """Wrap the longitude into [-180, 180).
+        """Wrap the longitude into [-180, 180].
 
         The map repeats the world horizontally: a point drawn on a copy
         arrives shifted by 360° (e.g. 359.04 for -0.96).
         """
-        lng = self.cleaned_data["lng"]
-        return lng - 360 * math.floor((lng + 180) / 360)
+        return math.remainder(self.cleaned_data["lng"], 360)
 
 
 class HedgeEntryForm(forms.Form):

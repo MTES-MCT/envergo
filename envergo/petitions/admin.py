@@ -213,8 +213,11 @@ class PetitionProjectAdmin(admin.ModelAdmin):
         fields.remove("instruction_url")
         fields.remove("last_result_snapshot")
 
-        if obj:
+        # The instruction page exists only once the dossier is submitted.
+        if obj and obj.demarche_numerique_date_depot:
             fields.insert(0, "instruction_url")
+
+        if obj:
             index = fields.index("hedge_data") + 1
             fields.insert(index, "last_result_snapshot")
 
