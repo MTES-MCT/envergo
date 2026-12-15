@@ -951,7 +951,7 @@ class EspecesProtegeesRu(
             return "non_concerne"
 
         # No coefficient for at least one hedge -> non disponible
-        if not self.catalog.get("ru_all_hedges_scored", False):
+        if not self.catalog.get("ru_all_coefficients_available", False):
             return "non_disponible"
 
         total_length = result_data["total_length"]

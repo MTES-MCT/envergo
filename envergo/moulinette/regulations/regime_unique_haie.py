@@ -103,10 +103,10 @@ class RegimeUniqueHaieRu(
     }
 
     CODE_MATRIX = {
-        ("regime_unique", "ru_all_hedges_scored"): "soumis",
-        ("regime_unique", "unscored"): "non_disponible",
-        ("droit_constant", "ru_all_hedges_scored"): "non_active",
-        ("droit_constant", "unscored"): "non_active",
+        ("regime_unique", "all_coefficients_available"): "soumis",
+        ("regime_unique", "coefficient_missing"): "non_disponible",
+        ("droit_constant", "all_coefficients_available"): "non_active",
+        ("droit_constant", "coefficient_missing"): "non_active",
     }
 
     def get_result_data(self):
@@ -114,13 +114,13 @@ class RegimeUniqueHaieRu(
 
         procedure_mode = "regime_unique" if regime_unique else "droit_constant"
 
-        hedges_scored = (
-            "ru_all_hedges_scored"
-            if self.catalog.get("ru_all_hedges_scored", False)
-            else "unscored"
+        coefficients_availability = (
+            "all_coefficients_available"
+            if self.catalog.get("ru_all_coefficients_available", False)
+            else "coefficient_missing"
         )
 
-        return procedure_mode, hedges_scored
+        return procedure_mode, coefficients_availability
 
     def get_form_class(self):
         """Only expose the emergency form when single_procedure is active."""

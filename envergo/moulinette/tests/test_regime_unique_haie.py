@@ -7,7 +7,7 @@ from envergo.moulinette.models import CityHallSubmission, MoulinetteHaie
 from envergo.moulinette.regulations.regime_unique_haie import URGENCE_MOTIFS
 from envergo.moulinette.regulations.utils import (
     compute_ru_compensation_ratio,
-    most_restrictive_record,
+    record_with_highest_coefficient,
     resolve_coeff_category,
 )
 from envergo.moulinette.tests.factories import (
@@ -372,8 +372,8 @@ class TestPerHedgeCoefficients:
             resolve_coeff_category(hedge_type)
 
     @pytest.mark.parametrize("hedge_type", ["degradee", "unknown"])
-    def test_invalid_type_yields_unscored_record(self, hedge_type, caplog):
-        """A hedge whose type has no RU coefficient gets an unscored record.
+    def test_invalid_type_has_no_coefficient(self, hedge_type, caplog):
+        """A hedge whose type has no RU coefficient has none available.
 
         The project becomes non_disponible, as for a hedge without coefficients.
         The error is logged once, whatever the number of coefficient sets.
@@ -381,7 +381,9 @@ class TestPerHedgeCoefficients:
         hedge = make_hedge_factory(length=100, type_haie=hedge_type)
         coefficient_sets = [COMPENSATION_COEFFICIENTS, COMPENSATION_COEFFICIENTS]
 
-        record = most_restrictive_record(hedge, coefficient_sets, density_400=80)
+        record = record_with_highest_coefficient(
+            hedge, coefficient_sets, density_400=80
+        )
 
         assert len(caplog.records) == 1
 

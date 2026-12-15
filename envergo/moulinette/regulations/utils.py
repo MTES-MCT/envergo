@@ -48,8 +48,8 @@ EP_RU_HEDGE_BONUS = {
 }
 
 
-def unscored_hedge_record(hedge):
-    """Default record for a hedge that cannot be scored."""
+def hedge_record_without_coefficient(hedge):
+    """Record of a hedge whose type has no RU coefficient."""
     return {
         "hedge_id": hedge.id,
         "hedge_type": hedge.hedge_type,
@@ -85,7 +85,7 @@ def compute_hedge_data(hedge, coeff_category, coefficients, density_400):
 
 
 def ensure_ru_hedge_data(moulinette, hedges):
-    """Store ``ru_hedge_data`` and ``ru_all_hedges_scored`` in the catalog.
+    """Compute the compensation coefficient of each hedge to remove, in the catalog.
 
     Runs once. Every caller passes the same ``HedgeCategory.ru`` hedges, so the
     first result is valid for all of them.
@@ -104,23 +104,23 @@ def ensure_ru_hedge_data(moulinette, hedges):
     hedge_data = {}
     for hedge in hedges:
         coefficient_sets = coefficient_sets_by_hedge[hedge.id]
-        hedge_data[hedge.id] = most_restrictive_record(
+        hedge_data[hedge.id] = record_with_highest_coefficient(
             hedge, coefficient_sets, density_400
         )
 
-    all_scored = all(
+    all_coefficients_available = all(
         record["coefficients"] is not None for record in hedge_data.values()
     )
 
     moulinette.catalog["ru_hedge_data"] = hedge_data
-    moulinette.catalog["ru_all_hedges_scored"] = all_scored
+    moulinette.catalog["ru_all_coefficients_available"] = all_coefficients_available
 
 
-def most_restrictive_record(hedge, coefficient_sets, density_400):
+def record_with_highest_coefficient(hedge, coefficient_sets, density_400):
     """The hedge's record under the set giving it the highest raw coefficient.
 
     The EP bonus plays no part in the choice. A hedge of a type without RU
-    coefficient cannot be scored.
+    coefficient has no coefficient available.
     """
     try:
         coeff_category = resolve_coeff_category(hedge.hedge_type)
@@ -132,7 +132,7 @@ def most_restrictive_record(hedge, coefficient_sets, density_400):
             hedge.id,
             hedge.hedge_type,
         )
-        return unscored_hedge_record(hedge)
+        return hedge_record_without_coefficient(hedge)
 
     records = [
         compute_hedge_data(hedge, coeff_category, coefficients, density_400)
