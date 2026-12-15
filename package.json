@@ -18,7 +18,7 @@
     "vue": "^3.5.20"
   },
   "devDependencies": {
-    "@playwright/test": "^1.61.0",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.6.2",
     "autoprefixer": "^10.4.20",
     "cssnano": "^9.2.2",
