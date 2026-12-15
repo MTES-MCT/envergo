@@ -39,11 +39,6 @@ UPDATE evaluations_regulatorynoticelog
 -- The raw dossier holds the applicant's identity and contact data.
 UPDATE petitions_petitionproject SET demarche_numerique_raw_dossier = '{}';
 
--- The pétitionnaire name and structure are copied from the raw dossier for the list.
-UPDATE petitions_petitionproject
-   SET applicant_name = 'Pétitionnaire ' || id,
-       organization = CASE WHEN organization = '' THEN '' ELSE 'Structure ' || id END;
-
 -- Salted id of the ~500 m grid cell of each located event, computed while the
 -- coordinates still exist. anonymization.sql writes it into the metadata; in
 -- pseudonymization mode the table is dropped with the session, unused.
@@ -57,6 +52,11 @@ SELECT e.id,
  WHERE jsonb_typeof(e.metadata) = 'object'
    AND e.metadata ->> 'lng' ~ '^-?[0-9]+(\.[0-9]+)?$'
    AND e.metadata ->> 'lat' ~ '^-?[0-9]+(\.[0-9]+)?$';
+
+-- The pétitionnaire name and structure are copied from the raw dossier for the list.
+UPDATE petitions_petitionproject
+   SET applicant_name = 'Pétitionnaire ' || id,
+       organization = CASE WHEN organization = '' THEN '' ELSE 'Structure ' || id END;
 
 -- Event metadata is free-form: it loses its personal keys, and its urls their
 -- personal parameters.
