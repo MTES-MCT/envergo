@@ -1672,11 +1672,7 @@ button.hide-expanded[aria-expanded="true"] {
   .filter-line {
     display: flex;
     flex-direction: column;
-
-    > div,
-    > fieldset {
-      margin-bottom: 2rem;
-    }
+    gap: 2rem;
   }
 
   .form-actions {
@@ -1694,11 +1690,6 @@ button.hide-expanded[aria-expanded="true"] {
       flex-direction: row;
       justify-content: space-between;
       align-items: end;
-    }
-
-    .fr-fieldset,
-    .fr-segmented {
-      margin-bottom: 0;
     }
   }
 }
