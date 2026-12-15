@@ -103,7 +103,7 @@
     if (form) {
       form.addEventListener("change", function (e) {
         var input = e.target;
-        // The search field waits for the form submission.
+        // Changing the search field doesn't reload the list: only submitting the form does.
         if (input.name === "q") return;
         if (input.name === "show_closed") {
           trackCheckboxEvent(input, "FilterShowClosed", "ShowClosed");

@@ -1130,6 +1130,43 @@ class TestSearchFields:
         assert project.organization == "GAEC Choupi"
         assert project.city == "Laon (02000)"
 
+    @pytest.mark.haie
+    @patch("envergo.petitions.tasks.send_declaration_receipt_async")
+    @patch("envergo.petitions.tasks.send_new_dossier_email_async")
+    @patch("envergo.petitions.tasks.send_team_alert_async")
+    def test_submission_reads_search_fields_with_the_depot_date_config(
+        self, *mock_tasks
+    ):
+        """A dossier synced after a config change is read with the config of its dépôt date."""
+        # GIVEN a config valid at the dépôt date (2025-03-21) that knows the structure
+        # and commune fields, replaced since by a config that does not
+        SiteFactory(domain="testserver", name="testserver")
+        DCConfigHaieFactory(
+            demarche_numerique_config__display_fields=SEARCH_DISPLAY_FIELDS,
+            validity_range=DateRange(date(2024, 1, 1), date(2025, 6, 1), "[)"),
+        )
+        DCConfigHaieFactory(validity_range=DateRange(date(2025, 6, 1), None, "[)"))
+        fetched_dossier = deepcopy(GET_DOSSIER_FAKE_RESPONSE["data"]["dossier"])
+
+        # GIVEN a draft project not synced yet
+        project = PetitionProjectFactory(demarche_numerique_state=DOSSIER_STATES.draft)
+
+        # GIVEN the config valid today gives no structure nor commune for this dossier
+        undated_project = PetitionProjectFactory(
+            demarche_numerique_raw_dossier=fetched_dossier
+        )
+        undated_project.refresh_search_fields()
+        assert undated_project.organization == ""
+        assert undated_project.city == ""
+
+        # WHEN the submitted dossier is synced
+        project.synchronize_with_demarche_numerique(fetched_dossier)
+
+        # THEN the structure and commune are read with the config of the dépôt date
+        project.refresh_from_db()
+        assert project.organization == "GAEC Choupi"
+        assert project.city == "Laon (02000)"
+
     def test_backfill_command_fills_search_fields(self):
         DCConfigHaieFactory(
             demarche_numerique_config__display_fields=SEARCH_DISPLAY_FIELDS
