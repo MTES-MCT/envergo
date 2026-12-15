@@ -197,7 +197,7 @@ django-weasyprint==2.6.0
     # via -r base.txt
 djhtml==3.0.11
     # via -r local.in
-djlint==1.54.3
+djlint==1.54.5
     # via -r local.in
 dnspython==2.9.2
     # via
