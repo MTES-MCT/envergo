@@ -13,6 +13,13 @@ def test_display_names_the_last_prohibited_day():
     assert period.display == "du 18 mars au 31 août inclus"
 
 
+def test_display_writes_the_first_of_the_month_as_an_ordinal():
+    """French writes the first day of a month « 1er »."""
+    period = ProhibitionPeriod(date(2027, 3, 1), date(2027, 10, 2))
+
+    assert period.display == "du 1er mars au 1er octobre inclus"
+
+
 @pytest.mark.parametrize(
     "stored_range",
     (

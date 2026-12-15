@@ -28,6 +28,7 @@
           Département : <a href="{% url 'admin:moulinette_confighaie_change' moulinette.config.pk %}">{{ moulinette.department }}</a>
         </li>
         <li>Régime unique : {{ moulinette.config.single_procedure|yesno }}</li>
+        <li>Période d’interdiction : {{ moulinette.prohibition_period.display|default:"non renseignée" }}</li>
       {% else %}
         <li>Département : {{ moulinette.department }}</li>
       {% endif %}

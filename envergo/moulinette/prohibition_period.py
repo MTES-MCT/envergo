@@ -3,7 +3,8 @@ from datetime import date, timedelta
 
 from django.core.exceptions import ValidationError
 from django.db.models import CheckConstraint, Q
-from django.template.defaultfilters import date as date_format
+
+from envergo.pages.templatetags.utils import official_day_and_month
 
 MINIMUM_PROHIBITION_WEEKS = 21
 MINIMUM_PROHIBITION_LENGTH = timedelta(weeks=MINIMUM_PROHIBITION_WEEKS)
@@ -98,9 +99,9 @@ class ProhibitionPeriod:
 
     @property
     def display(self) -> str:
-        """French text with the last prohibited day, e.g. "du 18 mars au 31 août inclus"."""
+        """French text with the last prohibited day, e.g. "du 1er mars au 31 août inclus"."""
         last_day = self.end - timedelta(days=1)
-        return f"du {date_format(self.start, 'j F')} au {date_format(last_day, 'j F')} inclus"
+        return f"du {official_day_and_month(self.start)} au {official_day_and_month(last_day)} inclus"
 
     def __contains__(self, tested_date: date) -> bool:
         """Whether works on hedges are forbidden on `tested_date`, in any year."""

@@ -554,6 +554,7 @@ class ConfigHaieAdmin(admin.ModelAdmin):
                     "hedge_to_remove_properties_form",
                     "hedge_to_plant_properties_form",
                     "prohibition_range",
+                    "prohibition_range_document_url",
                 ],
             },
         ),
