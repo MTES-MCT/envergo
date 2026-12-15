@@ -34,7 +34,14 @@
         </li>
         <li>
           <strong>Période d’interdiction :</strong>
-          {{ object.prohibition_range_display|default:"non renseignée" }}
+          {{ object.prohibition_period.display|default:"non renseignée" }}
+          {% if prohibition_period_areas %}
+            <ul>
+              {% for area in prohibition_period_areas %}
+                <li>Zone « {{ area.map.name }} » : {{ area.prohibition_period.display }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
         </li>
       </ul>
       {% if object.single_procedure %}
@@ -109,6 +116,16 @@
           <ul>
             {% for map in zonage_maps %}
               {% include 'haie/moulinette/_map_li_snippet.html' with map=map %}
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        {% if config_areas %}
+          <h3 class="fr-h5">Zones de paramétrage</h3>
+
+          <ul>
+            {% for area in config_areas %}
+              {% include 'haie/moulinette/_map_li_snippet.html' with map=area.map %}
             {% endfor %}
           </ul>
         {% endif %}

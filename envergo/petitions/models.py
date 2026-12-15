@@ -948,6 +948,11 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
         data["haies"] = self.hedge_data
         return data
 
+    @property
+    def prohibition_period(self):
+        """The prohibition period covering every hedge this project removes, or None."""
+        return self.moulinette.prohibition_period
+
     def has_view_permission(self, user):
         """User has view permission on project, according to
         - superuser

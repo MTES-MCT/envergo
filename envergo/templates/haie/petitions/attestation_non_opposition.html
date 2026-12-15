@@ -90,8 +90,8 @@
     {% endif %}
 
     <p>
-      Pour rappel, le projet ne peut pas être réalisé pendant la période d’interdiction de travaux sur les haies dans le département fixée par arrêté préfectoral,
-      {% if prohibition_range_display %}soit {{ prohibition_range_display }},{% endif %}
+      Pour rappel, le projet ne peut pas être réalisé pendant la période d’interdiction de travaux sur les haies fixée par arrêté préfectoral,
+      {% if prohibition_period %}soit {{ prohibition_period.display }},{% endif %}
       sauf cas particuliers prévus par l’article R. 412-51 du code de l’environnement.
     </p>
 

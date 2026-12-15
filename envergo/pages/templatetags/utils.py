@@ -313,6 +313,11 @@ def classname(value):
 @register.filter
 def official_date(value):
     """Format a date as French official documents do, with "1er" for the first day."""
+    return f"{official_day_and_month(value)} {value.year}"
+
+
+def official_day_and_month(value):
+    """Day and month as French official documents write them, e.g. "1er mars"."""
     day = "1er" if value.day == 1 else value.day
-    month_and_year = date_filter(value, "F Y")
-    return f"{day} {month_and_year}"
+    month = date_filter(value, "F")
+    return f"{day} {month}"

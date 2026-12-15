@@ -1,17 +1,30 @@
 import factory
+from django.contrib.gis.geos import MultiPolygon, Polygon
 from factory.django import DjangoModelFactory
 
 from envergo.demarchenumerique.tests.factories import DemarcheConfigFactory
+from envergo.geodata.constants import EPSG_WGS84
+from envergo.geodata.models import MAP_TYPES
 from envergo.geodata.tests.factories import DepartmentFactory, MapFactory
 from envergo.moulinette.models import (
     ActionToTake,
     ConfigAmenagement,
     ConfigHaie,
+    ConfigHaieArea,
     Criterion,
     MoulinetteTemplate,
     Perimeter,
     Regulation,
 )
+
+# Covers the default HedgeFactory hedge, near Montpellier.
+AROUND_DEFAULT_HEDGE = MultiPolygon(
+    Polygon(((3.5, 43.6), (3.7, 43.6), (3.7, 43.8), (3.5, 43.8), (3.5, 43.6))),
+    srid=EPSG_WGS84,
+)
+
+# A hedge in Vienne, outside AROUND_DEFAULT_HEDGE.
+OUTSIDE_DEFAULT_AREA = [{"lat": 47.0, "lng": 0.5}, {"lat": 47.001, "lng": 0.501}]
 
 
 class ConfigAmenagementFactory(DjangoModelFactory):
@@ -146,3 +159,18 @@ class RUConfigHaieFactory(DCConfigHaieFactory):
             }
         }
     }
+
+
+class ConfigHaieAreaFactory(DjangoModelFactory):
+    """An area whose single zone covers the default HedgeFactory hedge."""
+
+    class Meta:
+        model = ConfigHaieArea
+
+    config = factory.SubFactory(DCConfigHaieFactory)
+    map = factory.SubFactory(
+        MapFactory,
+        map_type=MAP_TYPES.config_area,
+        zones__geometry=AROUND_DEFAULT_HEDGE,
+    )
+    prohibition_range = None

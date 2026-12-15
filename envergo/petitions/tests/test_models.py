@@ -6,12 +6,20 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db.backends.postgresql.psycopg_any import DateRange
 
 from envergo.analytics.models import Event
 from envergo.contrib.sites.tests.factories import SiteFactory
 from envergo.geodata.tests.factories import Department34Factory
 from envergo.hedges.models import HedgeCategory
-from envergo.moulinette.tests.factories import DCConfigHaieFactory, RUConfigHaieFactory
+from envergo.hedges.tests.factories import HedgeDataFactory, HedgeFactory
+from envergo.moulinette.prohibition_period import ProhibitionPeriod
+from envergo.moulinette.tests.factories import (
+    OUTSIDE_DEFAULT_AREA,
+    ConfigHaieAreaFactory,
+    DCConfigHaieFactory,
+    RUConfigHaieFactory,
+)
 from envergo.petitions.models import (
     DECISIONS,
     DOSSIER_STATES,
@@ -1053,3 +1061,60 @@ class TestCloseByExpressDecision:
             )
 
         assert not stored_pdfs(settings.MEDIA_ROOT)
+
+
+DEPARTMENT_RANGE = DateRange(date(2027, 3, 1), date(2027, 8, 1))
+AREA_RANGE = DateRange(date(2027, 3, 15), date(2027, 9, 1))
+
+
+def make_project(*hedges):
+    """A project removing the given hedges."""
+    return PetitionProjectFactory(hedge_data=HedgeDataFactory(hedges=hedges))
+
+
+class TestProhibitionPeriod:
+    """Tests for PetitionProject.prohibition_period."""
+
+    def test_hedge_inside_an_area_gets_the_area_period(self):
+        """An area overrides the department period over its zones."""
+        config = DCConfigHaieFactory(prohibition_range=DEPARTMENT_RANGE)
+        ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
+        project = make_project(HedgeFactory())
+
+        assert project.prohibition_period == ProhibitionPeriod.from_range(AREA_RANGE)
+
+    def test_hedge_outside_every_area_gets_the_department_period(self):
+        """Outside every area, the department period applies."""
+        config = DCConfigHaieFactory(prohibition_range=DEPARTMENT_RANGE)
+        ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
+        project = make_project(HedgeFactory(latLngs=OUTSIDE_DEFAULT_AREA))
+
+        department_period = ProhibitionPeriod.from_range(DEPARTMENT_RANGE)
+        assert project.prohibition_period == department_period
+
+    def test_hedges_in_and_out_of_an_area_get_one_covering_period(self):
+        """Works are forbidden whenever any hedge of the project is in its period."""
+        config = DCConfigHaieFactory(prohibition_range=DEPARTMENT_RANGE)
+        ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
+        project = make_project(
+            HedgeFactory(), HedgeFactory(latLngs=OUTSIDE_DEFAULT_AREA)
+        )
+
+        covering = ProhibitionPeriod(DEPARTMENT_RANGE.lower, AREA_RANGE.upper)
+        assert project.prohibition_period == covering
+
+    def test_no_hedges_to_remove_gets_the_department_period(self):
+        """A project without hedges to remove still gets a period."""
+        config = DCConfigHaieFactory(prohibition_range=DEPARTMENT_RANGE)
+        ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
+        project = make_project(HedgeFactory(to_plant=True))
+
+        department_period = ProhibitionPeriod.from_range(DEPARTMENT_RANGE)
+        assert project.prohibition_period == department_period
+
+    def test_no_period_anywhere_gives_no_period(self):
+        """Without any configured period, there is none to apply."""
+        DCConfigHaieFactory(prohibition_range=None)
+        project = make_project(HedgeFactory())
+
+        assert project.prohibition_period is None
