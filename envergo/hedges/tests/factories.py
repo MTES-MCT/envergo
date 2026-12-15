@@ -37,6 +37,8 @@ class HedgeFactory(factory.Factory):
     def length(obj, create, extracted, **kwargs):
         """Force the hedge to be a specific (although very approximate) length."""
         if extracted:
+            # Callers may share one point list between several hedges.
+            obj.latLngs = [dict(latLng) for latLng in obj.latLngs]
 
             # One degree of latitude is approx 111 km
             obj.latLngs[1]["lng"] = obj.latLngs[0]["lng"]

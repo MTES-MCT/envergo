@@ -197,8 +197,7 @@ def make_coefficients(dx, *coeffs):
 def make_hedge_along(lat_lngs, type_haie):
     """Create a hedge to remove following the given points.
 
-    Unlike ``make_hedge_factory``, it passes no length: the factory's length
-    hook would rewrite the shared point lists in place.
+    It passes no length, which would turn the line into a north-south one.
     """
     return HedgeFactory(
         latLngs=lat_lngs,
@@ -300,10 +299,8 @@ class TestAreaCoefficients:
             compensation_coefficients=make_coefficients(50, 3.0, 3.5, 4.0, 4.5),
         )
         hedge_in_area = make_hedge_factory(length=100, type_haie="mixte")
-        # A fresh list: the length hook moves the second point in place
-        outside_points = [{"lat": 47.0, "lng": 0.5}, {"lat": 47.0, "lng": 0.5}]
         hedge_outside = make_hedge_factory(
-            length=100, type_haie="mixte", latLngs=outside_points
+            length=100, type_haie="mixte", latLngs=OUTSIDE_DEFAULT_AREA
         )
         moulinette = make_moulinette_haie_with_density(
             density=80,
