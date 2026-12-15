@@ -840,11 +840,7 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
             self.save()
 
     def refresh_search_fields(self):
-        """Copy the pétitionnaire name, the structure and the commune from the cached dossier.
-
-        They are displayed and searched in the dossier list. The structure and the commune
-        are read with the config valid at the dossier's date.
-        """
+        """Copy the pétitionnaire name, the structure and the commune from the cached dossier."""
         dossier = self.prefetched_dossier
         config = self.config
         dn_config = config.demarche_numerique_config if config else None
