@@ -512,7 +512,9 @@ DEMARCHE_NUMERIQUE = {
     ),
     "INSTRUCTEUR_ID": env("DJANGO_DEMARCHE_NUMERIQUE_INSTRUCTEUR_ID", default=None),
     "AUTOMATIC_SENDER_EMAIL": "contact@demarche.numerique.gouv.fr",
-    "ARCHIVE_MAX_SIZE": 50 * 1024 * 1024,
+    # Scalingo reverse proxy rejects a payload over 75MB and responds with a 413 Payload Too Large Error
+    # See: https://doc.scalingo.com/platform/networking/public/ingress#max-request-size-and-uploads
+    "ARCHIVE_MAX_SIZE": 70 * 1024 * 1024,
 }
 
 OPS_MATTERMOST_HANDLERS = env.list("DJANGO_OPS_MATTERMOST_HANDLERS", default=[])
