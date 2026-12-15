@@ -5,7 +5,7 @@ from collections import OrderedDict, defaultdict
 from datetime import date
 from enum import Enum, IntEnum, nonmember
 from functools import reduce
-from itertools import groupby
+from itertools import chain, groupby
 from operator import attrgetter
 from typing import Literal
 
@@ -72,6 +72,7 @@ from envergo.hedges.models import (
 from envergo.moulinette.compensation_coefficients import (
     validate_compensation_coefficients,
 )
+from envergo.moulinette.config_areas import HedgeSettings
 from envergo.moulinette.fields import (
     CriterionEvaluatorChoiceField,
     RegulationEvaluatorChoiceField,
@@ -1394,6 +1395,11 @@ class ConfigHaie(ConfigBase):
         null=True,
         blank=True,
         validators=[validate_prohibition_range],
+    )
+    prohibition_range_document_url = models.URLField(
+        "Carte des périodes d’interdiction",
+        blank=True,
+        help_text="Affichée pour l’entretien de haies quand aucune période n’est renseignée.",
     )
 
     guh_structure = models.CharField(
@@ -2784,6 +2790,21 @@ class MoulinetteHaie(MoulinetteHaieUrlMixin, Moulinette):
         Returns a copy so callers can mutate it freely.
         """
         return self.summary_data.copy()
+
+    @cached_property
+    def prohibition_period(self):
+        """The prohibition period covering every hedge to remove, or None.
+
+        Without hedges to remove, the department period applies.
+        """
+        hedges_to_remove = self.catalog["haies"].hedges_to_remove()
+        if not hedges_to_remove:
+            return self.config.prohibition_period
+
+        hedge_settings = HedgeSettings(self.config, hedges_to_remove)
+        periods_by_hedge = hedge_settings.values_by_hedge("prohibition_period")
+        periods = chain.from_iterable(periods_by_hedge.values())
+        return ProhibitionPeriod.covering(periods)
 
     def get_debug_context(self):
         """Return moulinette-wide debug context.

@@ -11,7 +11,14 @@
     <div class="fr-alert fr-alert--warning fr-mb-3w">
       {% if config.prohibition_period %}
         <p>
-          L’arrachage, l’entretien, la taille et la coupe à blanc de haies sont interdits {{ config.prohibition_period.display }}, car cette période correspond à la nidification des oiseaux.
+          L’arrachage, l’entretien, la taille et la coupe à blanc de haies sont interdits {{ config.prohibition_period.display }} par arrêté préfectoral, car cette période correspond à la nidification des oiseaux.
+        </p>
+      {% elif config.prohibition_range_document_url %}
+        <p>
+          L’arrachage, l’entretien, la taille et la coupe à blanc de haies sont interdits pendant la période de nidification des oiseaux, par arrêté préfectoral.
+          <a href="{{ config.prohibition_range_document_url }}"
+             target="_blank"
+             rel="noopener">Voir la carte des périodes d’interdiction</a>.
         </p>
       {% else %}
         <p>
