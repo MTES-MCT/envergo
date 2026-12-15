@@ -876,7 +876,6 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
             elif changed_outside:
                 self.schedule_outside_change_alert(fetched_dossier)
 
-            self.refresh_search_fields()
             self.save()
 
     def reload_with_lock(self):
@@ -894,7 +893,6 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
         with transaction.atomic():
             self.reload_with_lock()
             self.update_demarche_numerique_cache(fetched_dossier)
-            self.refresh_search_fields()
             self.save()
 
     def refresh_search_fields(self):
@@ -953,6 +951,7 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
 
         self.demarche_numerique_raw_dossier = fetched_dossier
         self.clear_cached_properties()
+        self.refresh_search_fields()
 
         # Dossiers fetched without messages keep the previous date.
         if "messages" in fetched_dossier:
@@ -966,6 +965,7 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
         date_param = {"date": submission_date.isoformat()}
         self.moulinette_url = update_qs(self.moulinette_url, date_param)
         self.clear_cached_properties()
+        self.refresh_search_fields()
 
         simulations = list(self.simulations.all())
         for simulation in simulations:
