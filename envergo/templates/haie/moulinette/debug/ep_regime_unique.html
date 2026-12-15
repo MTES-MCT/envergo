@@ -68,9 +68,9 @@
   {% include 'haie/_ru_hedge_detail_table.html' with rows=hedge_debug_rows show_ru_columns=True show_partial_result=True show_ep_columns=True show_zone_sensible=True table_class="fr-table fr-table--sm" %}
 {% endif %}
 
-{% if ru_zone_configs %}
+{% for coefficients in ru_coefficient_sets %}
   {% include 'haie/_ru_coefficient_matrix.html' %}
-{% endif %}
+{% endfor %}
 
 {% if protected_species and user.is_staff %}
   <h6 class="fr-mt-3w">Cortège complet (incluant espèces à enjeu majeur)</h6>

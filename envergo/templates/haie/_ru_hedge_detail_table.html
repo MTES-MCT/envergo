@@ -2,7 +2,7 @@
   Per-hedge detail table for the single procedure (régime unique).
 
   Flags:
-  - show_ru_columns: show zone, density and RU coefficient columns
+  - show_ru_columns: show density and RU coefficient columns
   - show_zone_sensible: show the "En zone sensible (ZNIEFF 1)" column
   - show_partial_result: show the EP partial result column (debug)
   - show_ep_columns: show the EP bonus and increased coefficient columns
@@ -20,7 +20,6 @@
               <th scope="col">Type</th>
               <th scope="col">Longueur</th>
               {% if show_ru_columns %}
-                <th scope="col">Zone</th>
                 <th scope="col">
                   Densité moyenne
                   <br />
@@ -64,13 +63,6 @@
                 <td>{{ row.hedge_type }}</td>
                 <td>{{ row.length }} m</td>
                 {% if show_ru_columns %}
-                  <td>
-                    {% if config.has_ru_zonage %}
-                      {{ row.zone_id|default:"-" }}
-                    {% else %}
-                      -
-                    {% endif %}
-                  </td>
                   <td>
                     {% if row.x_densite != None %}
                       {{ row.x_densite }} ml/ha

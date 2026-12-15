@@ -1062,7 +1062,6 @@ class ConfigHaieSettingsView(ConfigHaieBaseView, DetailView):
             self.department
         )
 
-        context["ru_zone_configs"] = self.object.zone_configs
         context["RuHedgeType"] = HedgeTypeFactory.build_from_context(
             single_procedure=True
         )
@@ -1097,6 +1096,9 @@ class ConfigHaieSettingsView(ConfigHaieBaseView, DetailView):
         context["config_areas"] = config_areas
         context["prohibition_period_areas"] = [
             area for area in config_areas if area.prohibition_period
+        ]
+        context["compensation_coefficient_areas"] = [
+            area for area in config_areas if area.compensation_coefficients
         ]
 
         context["has_maps"] = any(

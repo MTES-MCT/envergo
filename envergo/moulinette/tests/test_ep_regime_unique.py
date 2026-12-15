@@ -10,11 +10,16 @@ from django.test.utils import CaptureQueriesContext
 
 from envergo.evaluations.models import RESULTS
 from envergo.geodata.models import MAP_TYPES
-from envergo.geodata.tests.factories import MapFactory, ZoneFactory, france_polygon
+from envergo.geodata.tests.factories import MapFactory, france_polygon
 from envergo.hedges.models import HedgeCategory, Species
 from envergo.hedges.regulations import RUMinLengthCondition, SafetyCondition
 from envergo.hedges.services import PlantationEvaluator
-from envergo.moulinette.tests.factories import DCConfigHaieFactory, RUConfigHaieFactory
+from envergo.moulinette.tests.factories import (
+    COMPENSATION_COEFFICIENTS,
+    ConfigHaieAreaFactory,
+    DCConfigHaieFactory,
+    RUConfigHaieFactory,
+)
 from envergo.moulinette.tests.utils import (
     EP_RU_DEFAULT_SETTINGS,
     make_hedge,
@@ -569,6 +574,30 @@ def test_ep_ru_effective_coefficients_diverge_from_ru(
         assert ru_effective[hedge_id] == raw
 
 
+def test_ep_ru_bonus_follows_the_area_density_threshold(
+    ep_ru_criteria,
+    regime_unique_haie_criterion,
+):
+    """Inside an area, the bonus uses the density level set by the area's threshold."""
+    config = RUConfigHaieFactory()
+    area_coefficients = {
+        **COMPENSATION_COEFFICIENTS,
+        "X_densite": 40,
+        "R5_arboree_HD": 2.5,
+    }
+    ConfigHaieAreaFactory(config=config, compensation_coefficients=area_coefficients)
+    hedge = make_hedge_factory(length=50, type_haie="mixte")
+    moulinette = make_moulinette_haie_with_density(
+        density=50, hedges=[hedge], reimplantation="replantation"
+    )
+    criterion = moulinette.ep.ru__ep_regime_unique
+    assert criterion.result_code == "derogation_simplifiee"
+
+    effective = criterion.get_evaluator().effective_coefficients
+    # Area: 50 >= 40 → HD → R5 2.5 + bonus 0.2. The department would give LD.
+    assert effective[hedge.id] == pytest.approx(2.7)
+
+
 def test_ep_ru_dispense_effective_empty(
     ep_ru_criteria,
     regime_unique_haie_criterion,
@@ -636,33 +665,15 @@ def test_ep_ru_hedge_outside_zone_sensible_is_not_flagged(ep_ru_criteria):
     assert not row["in_zone_sensible"]
 
 
-def test_ru_zone_query_runs_once(
+def test_ru_coefficient_query_runs_once(
     france_map,
     ep_ru_criteria,
     regime_unique_haie_criterion,
 ):
-    """Both evaluators share ru_hedge_data — the zone query runs only once."""
-    zonage_map = MapFactory(map_type=MAP_TYPES.zonage, departments=["44"], zones=[])
-    ZoneFactory(
-        map=zonage_map,
-        geometry=MultiPolygon([france_polygon]),
-        attributes={"identifiant_zone": "zone_A"},
-    )
-    single_procedure_settings = {
-        "coeff_compensation": {
-            "zone_A": {
-                "X_densite": 60,
-                "R1_buissonnante_HD": 1.5,
-                "R2_buissonnante_LD": 1.5,
-                "R3_arbustive_HD": 1.5,
-                "R4_arbustive_LD": 1.5,
-                "R5_arboree_HD": 1.5,
-                "R6_arboree_LD": 1.5,
-            }
-        }
-    }
-    RUConfigHaieFactory(
-        single_procedure_settings=single_procedure_settings, has_ru_zonage=True
+    """Both evaluators share ru_hedge_data — the area query runs only once."""
+    config = RUConfigHaieFactory()
+    ConfigHaieAreaFactory(
+        config=config, compensation_coefficients=COMPENSATION_COEFFICIENTS
     )
 
     with CaptureQueriesContext(connection) as ctx:
@@ -674,8 +685,8 @@ def test_ru_zone_query_runs_once(
 
     assert "ru_hedge_data" in moulinette.catalog
 
-    zone_queries = [q for q in ctx.captured_queries if "ST_Covers" in q["sql"]]
-    assert len(zone_queries) == 1
+    area_queries = [q for q in ctx.captured_queries if "WITH lines" in q["sql"]]
+    assert len(area_queries) == 1
 
 
 # ---------------------------------------------------------------------------

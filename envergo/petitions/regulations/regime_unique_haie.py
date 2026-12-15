@@ -6,7 +6,7 @@ from envergo.moulinette.regulations.regime_unique_haie import (
 )
 from envergo.moulinette.regulations.utils import (
     build_ru_hedge_detail_rows,
-    collect_zone_configs,
+    collect_coefficient_sets,
 )
 from envergo.petitions.regulations import evaluator_instructor_view_context_getter
 
@@ -32,7 +32,7 @@ def regime_unique_haie_get_instructor_view_context(
         "replantation_coefficient": evaluator.get_replantation_coefficient(),
     }
 
-    context["ru_zone_configs"] = collect_zone_configs(
+    context["ru_coefficient_sets"] = collect_coefficient_sets(
         moulinette.catalog.get("ru_hedge_data", {})
     )
     context["RuHedgeType"] = HedgeTypeFactory.build_from_context(single_procedure=True)

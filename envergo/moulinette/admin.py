@@ -461,7 +461,7 @@ class ConfigHaieAdminForm(OverlapValidationFormMixin, forms.ModelForm):
         model = ConfigHaie
         fields = "__all__"
         widgets = {
-            "single_procedure_settings": JSONWidget(attrs={"rows": 20, "cols": 80}),
+            "compensation_coefficients": JSONWidget(attrs={"rows": 10, "cols": 40}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -510,8 +510,11 @@ class ConfigHaieAreaForm(forms.ModelForm):
 
     class Meta:
         model = ConfigHaieArea
-        fields = ["map", "prohibition_range"]
-        widgets = {"prohibition_range": AdminDateRangeWidget}
+        fields = ["map", "prohibition_range", "compensation_coefficients"]
+        widgets = {
+            "prohibition_range": AdminDateRangeWidget,
+            "compensation_coefficients": JSONWidget(attrs={"rows": 10, "cols": 40}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -559,8 +562,7 @@ class ConfigHaieAdmin(admin.ModelAdmin):
             {
                 "fields": [
                     "single_procedure",
-                    "has_ru_zonage",
-                    "single_procedure_settings",
+                    "compensation_coefficients",
                 ],
             },
         ),

@@ -23,8 +23,27 @@ AROUND_DEFAULT_HEDGE = MultiPolygon(
     srid=EPSG_WGS84,
 )
 
+# Shares the eastern edge of AROUND_DEFAULT_HEDGE.
+EAST_OF_DEFAULT_AREA = MultiPolygon(
+    Polygon(((3.7, 43.6), (3.9, 43.6), (3.9, 43.8), (3.7, 43.8), (3.7, 43.6))),
+    srid=EPSG_WGS84,
+)
+
 # A hedge in Vienne, outside AROUND_DEFAULT_HEDGE.
 OUTSIDE_DEFAULT_AREA = [{"lat": 47.0, "lng": 0.5}, {"lat": 47.001, "lng": 0.501}]
+
+# A hedge running east out of AROUND_DEFAULT_HEDGE into EAST_OF_DEFAULT_AREA.
+CROSSING_DEFAULT_AREA = [{"lat": 43.7, "lng": 3.65}, {"lat": 43.7, "lng": 3.75}]
+
+COMPENSATION_COEFFICIENTS = {
+    "X_densite": 60,
+    "R1_buissonnante_HD": 1.5,
+    "R2_buissonnante_LD": 1.5,
+    "R3_arbustive_HD": 1.5,
+    "R4_arbustive_LD": 1.5,
+    "R5_arboree_HD": 1.5,
+    "R6_arboree_LD": 1.5,
+}
 
 
 class ConfigAmenagementFactory(DjangoModelFactory):
@@ -146,19 +165,7 @@ class RUConfigHaieFactory(DCConfigHaieFactory):
     guh_email = "guh@example.com"
     guh_phone = "+33323246400"
     guh_address = "50, Bd de Lyon\n02011 LAON"
-    single_procedure_settings = {
-        "coeff_compensation": {
-            "default": {
-                "X_densite": 60,
-                "R1_buissonnante_HD": 1.5,
-                "R2_buissonnante_LD": 1.5,
-                "R3_arbustive_HD": 1.5,
-                "R4_arbustive_LD": 1.5,
-                "R5_arboree_HD": 1.5,
-                "R6_arboree_LD": 1.5,
-            }
-        }
-    }
+    compensation_coefficients = COMPENSATION_COEFFICIENTS
 
 
 class ConfigHaieAreaFactory(DjangoModelFactory):

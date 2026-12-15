@@ -1,11 +1,9 @@
 import logging
-from collections import defaultdict
 from datetime import timedelta
+from typing import NamedTuple
 
 from django.conf import settings
 from django.contrib.gis.db import models as gis_models
-from django.contrib.gis.db.models.functions import Distance
-from django.contrib.gis.measure import D
 from django.contrib.postgres.fields import ArrayField
 from django.core.files.storage import storages
 from django.db import connection, models
@@ -353,142 +351,75 @@ class MapImportBatchLine(models.Model):
         return f"Ligne {self.line_number}"
 
 
+class IntersectingMaps(NamedTuple):
+    """The maps a line crosses, and whether together they cover all of it."""
+
+    map_ids: set[int]
+    fully_covered: bool
+
+
 class ZoneManager(models.Manager):
     """Custom manager with helpers for optimizing Zone querying."""
 
-    POINT_VALUE_TEMPLATE = "(%s, ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geography)"
+    def find_intersecting_maps(self, lines, map_ids):
+        """Find which of the given maps each line crosses, and whether they cover all of it.
 
-    def lateral_zone_join(
-        self, centroids, map_type, dept_code, lateral_filter, extra_params=()
-    ):
-        """Match each centroid to a zone in a single query, regardless of centroid count.
-
-        This allows joining centroids (e.g from hedges) each with a zone, running
-        a parameterized subquery for each centroid.
-
-        For example, it builds the query that says:
-        "Join each of those centroids with the zone that is the closest to it."
-
-        ``lateral_filter`` is the spatial predicate injected into the LATERAL
-        subquery (e.g. ST_Covers for containment, ST_DWithin + ORDER BY for
-        proximity). Unmatched centroids are absent from the returned dict.
+        `lines` is a dict of GEOS lines in WGS84. The result keeps the same keys. A
+        line crossing no map gets no maps and is not covered.
         """
-        if not centroids:
-            return {}
+        maps_by_line = {}
+        for line_id in lines:
+            maps_by_line[line_id] = IntersectingMaps(set(), False)
+        if not lines or not map_ids:
+            return maps_by_line
 
-        values_sql, params = self._build_centroid_values(centroids)
-        params.extend([str(map_type), dept_code, *extra_params])
-
-        sql = f"""
-            WITH centroids(point_id, geom) AS (VALUES {values_sql})
-            SELECT c.point_id, z.id
-            FROM centroids c
-            LEFT JOIN LATERAL (
-                SELECT zz.id
-                FROM geodata_zone zz
-                JOIN geodata_map m ON zz.map_id = m.id
-                WHERE m.map_type = %s
-                AND m.departments @> ARRAY[%s]::varchar[]
-                {lateral_filter}
-            ) z ON TRUE
-        """
-
-        with connection.cursor() as cursor:
-            cursor.execute(sql, params)
-            rows = cursor.fetchall()
-
-        return self._hydrate_zones(rows)
-
-    def _build_centroid_values(self, centroids):
-        """Return a (values_sql, params) tuple for use in the CTE's VALUES clause."""
-
-        clauses = []
+        line_rows = []
         params = []
-        for key, centroid in centroids.items():
-            clauses.append(self.POINT_VALUE_TEMPLATE)
-            params.extend([str(key), centroid.x, centroid.y])
-        values_sql = ", ".join(clauses)
-        return values_sql, params
+        for line_id, line in lines.items():
+            line_rows.append("(%s, ST_GeomFromEWKT(%s))")
+            params.extend([line_id, line.ewkt])
+        params.append(map_ids)
+        values_sql = ", ".join(line_rows)
 
-    def _hydrate_zones(self, rows):
-        """Fetch Zone objects for the matched IDs returned by the raw query."""
-
-        matched = {
-            point_id: zone_id for point_id, zone_id in rows if zone_id is not None
-        }
-        if not matched:
-            return {}
-        zones_by_id = self.in_bulk(set(matched.values()))
-        return {point_id: zones_by_id[zone_id] for point_id, zone_id in matched.items()}
-
-    def find_covering(self, centroids, map_type, dept_code):
-        """Return {key: Zone} for centroids that fall inside a zone polygon."""
-
-        return self.lateral_zone_join(
-            centroids,
-            map_type,
-            dept_code,
-            lateral_filter="AND ST_Covers(zz.geometry, c.geom) LIMIT 1",
-        )
-
-    def find_covering_maps(self, centroids, map_ids):
-        """Return the ids of the given maps covering each centroid, keyed like `centroids`.
-
-        Keys come back as strings. Centroids that none of the maps cover are absent.
-        """
-        if not centroids or not map_ids:
-            return {}
-
-        values_sql, params = self._build_centroid_values(centroids)
-        params.append(list(map_ids))
-
+        # ST_Union only exists for planar geometries, hence the casts.
+        # Merging large zones is slow, so only lines no single zone covers merge them.
         sql = f"""
-            WITH centroids(point_id, geom) AS (VALUES {values_sql})
-            SELECT c.point_id, z.map_id
-            FROM centroids c
-            JOIN geodata_zone z
-                ON z.map_id = ANY(%s) AND ST_Covers(z.geometry, c.geom)
+            WITH lines(line_id, line) AS (VALUES {values_sql}),
+            crossings AS (
+                SELECT
+                    lines.line_id,
+                    lines.line,
+                    array_agg(DISTINCT zone.map_id) AS map_ids,
+                    array_agg(zone.id) AS zone_ids,
+                    bool_or(ST_Covers(zone.geometry::geometry, lines.line)) AS inside_one_zone
+                FROM lines
+                JOIN geodata_zone zone
+                    ON zone.map_id = ANY(%s)
+                    AND ST_Intersects(zone.geometry, lines.line::geography)
+                GROUP BY lines.line_id, lines.line
+            )
+            SELECT
+                line_id,
+                map_ids,
+                CASE
+                    WHEN inside_one_zone THEN true
+                    ELSE (
+                        SELECT ST_Covers(ST_Union(geometry::geometry), crossings.line)
+                        FROM geodata_zone
+                        WHERE id = ANY(crossings.zone_ids)
+                    )
+                END
+            FROM crossings
         """
 
         with connection.cursor() as cursor:
             cursor.execute(sql, params)
             rows = cursor.fetchall()
 
-        covering_maps = defaultdict(set)
-        for point_id, map_id in rows:
-            covering_maps[point_id].add(map_id)
-        return dict(covering_maps)
-
-    def find_nearest(self, centroid, map_type, dept_code, max_distance_m):
-        """Return the closest zone within ``max_distance_m``, or None.
-
-        ST_DWithin gates index access (cheap bounding-box filter), then
-        ST_Distance on the geography column gives exact metre ordering.
-        """
-        return (
-            self.filter(
-                map__map_type=map_type,
-                map__departments__contains=[dept_code],
-            )
-            .filter(geometry__dwithin=(centroid, D(m=max_distance_m)))
-            .annotate(dist=Distance("geometry", centroid))
-            .order_by("dist")
-            .first()
-        )
-
-    def find_nearest_batch(self, centroids, map_type, dept_code, max_distance_m):
-        """Like find_nearest, but batched: one query for all centroids."""
-
-        return self.lateral_zone_join(
-            centroids,
-            map_type,
-            dept_code,
-            lateral_filter=(
-                "AND ST_DWithin(zz.geometry, c.geom, %s) "
-                "ORDER BY ST_Distance(zz.geometry, c.geom) LIMIT 1"
-            ),
-            extra_params=(max_distance_m,),
-        )
+        for line_id, crossed_map_ids, fully_covered in rows:
+            crossed_maps = IntersectingMaps(set(crossed_map_ids), fully_covered)
+            maps_by_line[line_id] = crossed_maps
+        return maps_by_line
 
 
 class Zone(gis_models.Model):

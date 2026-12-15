@@ -1398,7 +1398,7 @@ class TestDeclarationReceiptMessage:
     def test_receipt_names_the_prohibition_period(self):
         message = self.render(self.make_project())
 
-        assert "sur les haies, du 18 mars au 31 août," in message
+        assert "sur les haies, du 18 mars au 31 août inclus," in message
 
     def test_receipt_names_the_prohibition_period_of_the_area_covering_the_hedges(self):
         """An area overriding the period over the hedges to remove sets the receipt period."""
@@ -1408,7 +1408,7 @@ class TestDeclarationReceiptMessage:
 
         message = self.render(project)
 
-        assert "du 1 mars au 30 septembre" in message
+        assert "du 1 mars au 30 septembre inclus" in message
 
     def test_receipt_falls_back_on_the_prefectural_order_without_a_prohibition_period(
         self,
@@ -1565,7 +1565,8 @@ class TestAttestationNonOpposition:
         html = self.render(self.make_project())
 
         assert (
-            "fixée par arrêté préfectoral, soit du 18 mars au 31 août, sauf cas" in html
+            "fixée par arrêté préfectoral, soit du 18 mars au 31 août inclus, sauf cas"
+            in html
         )
 
     def test_attestation_names_the_prohibition_period_of_the_area_covering_the_hedges(
@@ -1578,7 +1579,7 @@ class TestAttestationNonOpposition:
 
         html = self.render(project)
 
-        assert "soit du 1 mars au 30 septembre, sauf cas" in html
+        assert "soit du 1 mars au 30 septembre inclus, sauf cas" in html
 
     def test_attestation_cites_the_order_alone_without_a_prohibition_period(self):
         """Without configured dates, the reminder cites the préfectoral order only."""

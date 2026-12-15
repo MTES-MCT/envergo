@@ -5,7 +5,8 @@ from django.core.exceptions import ValidationError
 from django.db.models import CheckConstraint, Q
 from django.template.defaultfilters import date as date_format
 
-MINIMUM_PROHIBITION_LENGTH = timedelta(weeks=21)
+MINIMUM_PROHIBITION_WEEKS = 21
+MINIMUM_PROHIBITION_LENGTH = timedelta(weeks=MINIMUM_PROHIBITION_WEEKS)
 
 
 def prohibition_range_bounds_constraint(name):
@@ -25,7 +26,7 @@ def prohibition_range_bounds_constraint(name):
 
 
 def validate_prohibition_range(prohibition_range):
-    """Reject a range that is reversed, spans two years or lasts under 21 weeks.
+    """Reject a range that is reversed, spans two years or is too short.
 
     A missing range, or one missing a bound, is valid.
     """
@@ -44,9 +45,8 @@ def validate_prohibition_range(prohibition_range):
     if start.year != end.year:
         raise ValidationError("Merci de renseigner deux dates de la même année.")
     if end - start < MINIMUM_PROHIBITION_LENGTH:
-        raise ValidationError(
-            "La période d’interdiction doit durer au moins 21 semaines consécutives."
-        )
+        message = f"La période d’interdiction doit durer au moins {MINIMUM_PROHIBITION_WEEKS} semaines consécutives."
+        raise ValidationError(message)
 
 
 def calendar_day(any_date):
@@ -98,9 +98,9 @@ class ProhibitionPeriod:
 
     @property
     def display(self) -> str:
-        """French text with the last prohibited day, e.g. "du 18 mars au 31 août"."""
+        """French text with the last prohibited day, e.g. "du 18 mars au 31 août inclus"."""
         last_day = self.end - timedelta(days=1)
-        return f"du {date_format(self.start, 'j F')} au {date_format(last_day, 'j F')}"
+        return f"du {date_format(self.start, 'j F')} au {date_format(last_day, 'j F')} inclus"
 
     def __contains__(self, tested_date: date) -> bool:
         """Whether works on hedges are forbidden on `tested_date`, in any year."""

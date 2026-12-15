@@ -69,6 +69,9 @@ from envergo.hedges.models import (
     HedgeList,
     HedgeTypeFactory,
 )
+from envergo.moulinette.compensation_coefficients import (
+    validate_compensation_coefficients,
+)
 from envergo.moulinette.fields import (
     CriterionEvaluatorChoiceField,
     RegulationEvaluatorChoiceField,
@@ -1352,16 +1355,12 @@ class ConfigHaie(ConfigBase):
         default=False,
         help_text="Le régime unique s'applique dans ce département",
     )
-    single_procedure_settings = models.JSONField(
-        "Paramètres du régime unique",
+    compensation_coefficients = models.JSONField(
+        "Coefficients de compensation",
+        help_text="Seuil de densité X_densite et coefficients R1 à R6 du régime unique.",
+        null=True,
         blank=True,
-        null=False,
-        default=dict,
-    )
-    has_ru_zonage = models.BooleanField(
-        "Zonage RU",
-        default=False,
-        help_text="Activer si un zonage spécifique au régime unique est défini pour ce département.",
+        validators=[validate_compensation_coefficients],
     )
 
     aa_l3503_handling = models.CharField(
@@ -1394,6 +1393,7 @@ class ConfigHaie(ConfigBase):
         "Période d’interdiction de destruction de haies",
         null=True,
         blank=True,
+        validators=[validate_prohibition_range],
     )
 
     guh_structure = models.CharField(
@@ -1453,13 +1453,6 @@ class ConfigHaie(ConfigBase):
         blank=True,
     )
 
-    def clean(self):
-        super().clean()
-        try:
-            validate_prohibition_range(self.prohibition_range)
-        except ValidationError as error:
-            raise ValidationError({"prohibition_range": error.messages})
-
     class Meta(ConfigBase.Meta):
         verbose_name = "Config haie"
         verbose_name_plural = "Configs haie"
@@ -1470,49 +1463,10 @@ class ConfigHaie(ConfigBase):
                 name="demarche_numerique_config_required_if_activated",
             ),
             CheckConstraint(
-                name="single_procedure_requires_coeff_compensation",
-                violation_error_message="Les paramètres de régime unique doivent comporter une clé "
-                "'coeff_compensation'. Sans zonage, une entrée 'default' avec "
-                "X_densite, R1_buissonnante_HD, R2_buissonnante_LD, R3_arbustive_HD, "
-                "R4_arbustive_LD, R5_arboree_HD, R6_arboree_LD est requise.",
+                name="single_procedure_requires_compensation_coefficients",
+                violation_error_message="Le régime unique requiert des coefficients de compensation.",
                 condition=Q(single_procedure=False)
-                | (
-                    Q(has_ru_zonage=True)
-                    & Q(single_procedure_settings__has_key="coeff_compensation")
-                )
-                | (
-                    Q(has_ru_zonage=False)
-                    & Q(single_procedure_settings__has_key="coeff_compensation")
-                    & Q(
-                        single_procedure_settings__coeff_compensation__has_key="default"
-                    )
-                    & Q(
-                        single_procedure_settings__coeff_compensation__default__has_key="X_densite"
-                    )
-                    & Q(
-                        single_procedure_settings__coeff_compensation__default__has_key="R1_buissonnante_HD"
-                    )
-                    & Q(
-                        single_procedure_settings__coeff_compensation__default__has_key="R2_buissonnante_LD"
-                    )
-                    & Q(
-                        single_procedure_settings__coeff_compensation__default__has_key="R3_arbustive_HD"
-                    )
-                    & Q(
-                        single_procedure_settings__coeff_compensation__default__has_key="R4_arbustive_LD"
-                    )
-                    & Q(
-                        single_procedure_settings__coeff_compensation__default__has_key="R5_arboree_HD"
-                    )
-                    & Q(
-                        single_procedure_settings__coeff_compensation__default__has_key="R6_arboree_LD"
-                    )
-                ),
-            ),
-            CheckConstraint(
-                name="ru_zonage_requires_single_procedure",
-                violation_error_message="Le zonage RU ne peut être activé que si le régime unique est activé.",
-                condition=Q(has_ru_zonage=False) | Q(single_procedure=True),
+                | Q(compensation_coefficients__isnull=False),
             ),
             prohibition_range_bounds_constraint(
                 "confighaie_prohibition_range_both_or_no_value"
@@ -1523,25 +1477,6 @@ class ConfigHaie(ConfigBase):
                 condition=Q(aa_l3503_authorization_coefficient__gte=1),
             ),
         ]
-
-    @property
-    def zone_configs(self):
-        """Return the matrix of zone -> compensation coeffs.
-
-        There are two cases:
-         - first case, there are multiple specific zones (has_ru_zonage=True)
-         - second case, there is no zonage, a single key exists (default)
-
-        But we suppose the coefficient json is simply correctly filled, hence we just
-        return the full json.
-
-        """
-
-        if not self.single_procedure:
-            return {}
-
-        coeffs = self.single_procedure_settings.get("coeff_compensation")
-        return coeffs
 
     @staticmethod
     def build_contact_info(data_object):
@@ -1622,6 +1557,14 @@ class ConfigHaieArea(models.Model):
         help_text="Laisser vide pour appliquer la période du département.",
         null=True,
         blank=True,
+        validators=[validate_prohibition_range],
+    )
+    compensation_coefficients = models.JSONField(
+        "Coefficients de compensation",
+        help_text="Laisser vide pour appliquer les coefficients du département.",
+        null=True,
+        blank=True,
+        validators=[validate_compensation_coefficients],
     )
 
     class Meta:
@@ -1645,13 +1588,6 @@ class ConfigHaieArea(models.Model):
     def prohibition_period(self):
         """The area prohibition period, or None when the department one applies."""
         return ProhibitionPeriod.from_range(self.prohibition_range)
-
-    def clean(self):
-        super().clean()
-        try:
-            validate_prohibition_range(self.prohibition_range)
-        except ValidationError as error:
-            raise ValidationError({"prohibition_range": error.messages})
 
 
 TEMPLATE_KEYS = [

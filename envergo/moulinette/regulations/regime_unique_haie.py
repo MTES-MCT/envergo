@@ -103,10 +103,10 @@ class RegimeUniqueHaieRu(
     }
 
     CODE_MATRIX = {
-        ("regime_unique", "ru_all_zones_resolved"): "soumis",
-        ("regime_unique", "unresolved"): "non_disponible",
-        ("droit_constant", "ru_all_zones_resolved"): "non_active",
-        ("droit_constant", "unresolved"): "non_active",
+        ("regime_unique", "all_coefficients_available"): "soumis",
+        ("regime_unique", "coefficient_missing"): "non_disponible",
+        ("droit_constant", "all_coefficients_available"): "non_active",
+        ("droit_constant", "coefficient_missing"): "non_active",
     }
 
     def get_result_data(self):
@@ -114,13 +114,13 @@ class RegimeUniqueHaieRu(
 
         procedure_mode = "regime_unique" if regime_unique else "droit_constant"
 
-        zones_resolved = (
-            "ru_all_zones_resolved"
-            if self.catalog.get("ru_all_zones_resolved", False)
-            else "unresolved"
+        coefficients_availability = (
+            "all_coefficients_available"
+            if self.catalog.get("ru_all_coefficients_available", False)
+            else "coefficient_missing"
         )
 
-        return procedure_mode, zones_resolved
+        return procedure_mode, coefficients_availability
 
     def get_form_class(self):
         """Only expose the emergency form when single_procedure is active."""
@@ -129,7 +129,7 @@ class RegimeUniqueHaieRu(
         return self.form_class
 
     def get_catalog_data(self):
-        """Inject density and zone-based coefficient data when in régime unique."""
+        """Inject density and coefficient data when in régime unique."""
         catalog = super().get_catalog_data()
         if self.moulinette.config.single_procedure:
             catalog.update(self.get_density_catalog_data())
@@ -138,7 +138,7 @@ class RegimeUniqueHaieRu(
 
     @property
     def effective_coefficients(self):
-        """Raw per-hedge zone-based compensation coefficients."""
+        """Raw per-hedge compensation coefficients."""
         hedge_data = self.catalog.get("ru_hedge_data", {})
         return {h: rec["raw_coefficient"] for h, rec in hedge_data.items()}
 

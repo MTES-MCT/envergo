@@ -14,7 +14,7 @@
   {% include 'haie/_ru_hedge_detail_table.html' with rows=hedge_detail_rows show_ru_columns=True %}
 {% endif %}
 
-{% if ru_zone_configs %}
+{% if ru_coefficient_sets %}
   <section class="fr-accordion fr-mb-3w">
     <h3 class="fr-accordion__title">
       <button type="button"
@@ -25,7 +25,9 @@
       </button>
     </h3>
     <div id="accordion-coeff-matrix-{{ regulation_slug }}" class="fr-collapse">
-      {% include 'haie/_ru_coefficient_matrix.html' %}
+      {% for coefficients in ru_coefficient_sets %}
+        {% include 'haie/_ru_coefficient_matrix.html' %}
+      {% endfor %}
     </div>
   </section>
 {% endif %}
