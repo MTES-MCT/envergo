@@ -271,6 +271,31 @@ def test_debug_result(client):
     # assertTemplateUsed(res, "haie/moulinette/result_debug.html")
 
 
+def test_debug_result_shows_the_prohibition_period(client):
+    """The debug page shows the prohibition period of the simulated hedges."""
+    DCConfigHaieFactory(prohibition_range=DateRange(date(2027, 3, 1), date(2027, 9, 1)))
+    haies = HedgeDataFactory(
+        hedges=[HedgeFactory(length=4, additionalData__sur_parcelle_pac=False)]
+    )
+
+    data = {
+        "profil": "autre",
+        "element": "haie",
+        "motif": "amelioration_ecologique",
+        "reimplantation": "remplacement",
+        "localisation_pac": "non",
+        "travaux": "destruction",
+        "contexte": "non",
+        "haies": str(haies.id),
+        "department": "44",
+        "debug": "true",
+    }
+    url = reverse("moulinette_result")
+    res = client.get(f"{url}?{urlencode(data)}")
+
+    assert "du 1er mars au 31 août inclus" in res.content.decode()
+
+
 @patch("envergo.hedges.services.get_replantation_coefficient_by_category")
 def test_result_d_view_with_R_gt_0(mock_R, client):
     DCConfigHaieFactory()

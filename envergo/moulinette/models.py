@@ -69,6 +69,7 @@ from envergo.hedges.models import (
     HedgeList,
     HedgeTypeFactory,
 )
+from envergo.moulinette.config_areas import HedgeSettings
 from envergo.moulinette.fields import (
     CriterionEvaluatorChoiceField,
     RegulationEvaluatorChoiceField,
@@ -2836,6 +2837,20 @@ class MoulinetteHaie(MoulinetteHaieUrlMixin, Moulinette):
         Returns a copy so callers can mutate it freely.
         """
         return self.summary_data.copy()
+
+    @cached_property
+    def prohibition_period(self):
+        """The prohibition period covering every hedge to remove, or None.
+
+        Without hedges to remove, the department period applies.
+        """
+        hedges_to_remove = self.catalog["haies"].hedges_to_remove()
+        if not hedges_to_remove:
+            return self.config.prohibition_period
+
+        hedge_settings = HedgeSettings(self.config, hedges_to_remove)
+        periods = hedge_settings.value_by_hedge("prohibition_period").values()
+        return ProhibitionPeriod.covering(periods)
 
     def get_debug_context(self):
         """Return moulinette-wide debug context.
