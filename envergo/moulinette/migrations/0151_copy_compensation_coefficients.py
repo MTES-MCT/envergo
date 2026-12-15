@@ -9,8 +9,10 @@ def copy_compensation_coefficients(apps, schema_editor):
     was cut from.
     """
     ConfigHaie = apps.get_model("moulinette", "ConfigHaie")
+    # Other configs may hold stale settings in an older format, never read.
     configs = ConfigHaie.objects.filter(
-        single_procedure_settings__has_key="coeff_compensation"
+        single_procedure=True,
+        single_procedure_settings__has_key="coeff_compensation",
     )
 
     for config in configs:
