@@ -58,18 +58,6 @@ UPDATE petitions_petitionproject
    SET applicant_name = 'Pétitionnaire ' || id,
        organization = CASE WHEN organization = '' THEN '' ELSE 'Structure ' || id END;
 
--- Removes the personal query parameters of a moulinette url (location,
--- address, dossier reference, PACAGE number, hedge identifier).
-CREATE FUNCTION pg_temp.strip_personal_params(url text) RETURNS text
-LANGUAGE sql IMMUTABLE AS $$
-    SELECT regexp_replace(
-        regexp_replace(
-            url,
-            '(?<=[?&;])(lat|lng|address|project_reference|numero_pacage|haies)(?=[=&#]|$)(=[^&#]*)?&?',
-            '', 'g'),
-        '[?&](?=#|$)', '')
-$$;
-
 -- Event metadata is free-form: it loses its personal keys, and its urls their
 -- personal parameters.
 UPDATE analytics_event
