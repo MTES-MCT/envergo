@@ -1,7 +1,7 @@
 import pytest
-from django.contrib.gis.geos import MultiPolygon, Point, Polygon
+from django.contrib.gis.geos import LineString, MultiPolygon, Point, Polygon
 
-from envergo.geodata.models import MAP_TYPES, Zone
+from envergo.geodata.models import MAP_TYPES, IntersectingMaps, Zone
 from envergo.geodata.tests.factories import MapFactory, ZoneFactory
 
 pytestmark = pytest.mark.django_db
@@ -22,6 +22,18 @@ ZONE_B_POLY = Polygon(
 POINT_IN_A = Point(3.5, 43.3, srid=EPSG_WGS84)
 POINT_IN_B = Point(3.5, 44.3, srid=EPSG_WGS84)
 POINT_OUTSIDE = Point(10.0, 60.0, srid=EPSG_WGS84)
+
+# A rectangle sharing zone A's eastern edge.
+ZONE_EAST_OF_A_POLY = Polygon(
+    ((4.1, 42.9), (5.3, 42.9), (5.3, 43.8), (4.1, 43.8), (4.1, 42.9)),
+    srid=EPSG_WGS84,
+)
+
+# Hedge lines. The gap lies between zones A and B.
+LINE_IN_A = LineString((3.4, 43.3), (3.6, 43.3), srid=EPSG_WGS84)
+LINE_FROM_A_INTO_GAP = LineString((3.5, 43.7), (3.5, 43.85), srid=EPSG_WGS84)
+LINE_IN_GAP = LineString((3.4, 43.85), (3.6, 43.85), srid=EPSG_WGS84)
+LINE_ACROSS_A_AND_EAST = LineString((4.0, 43.3), (4.2, 43.3), srid=EPSG_WGS84)
 
 
 def make_zonage_map(zones, dept_code="44"):
@@ -125,73 +137,63 @@ class TestFindCovering:
         assert result == {}
 
 
-class TestFindCoveringMaps:
-    """Tests for Zone.objects.find_covering_maps()."""
+class TestFindIntersectingMaps:
+    """Tests for Zone.objects.find_intersecting_maps()."""
 
-    def test_point_covered_by_two_maps_lists_both(self):
-        """Overlapping maps all cover the point, not only the first found."""
-        first_map = make_config_area_map(ZONE_A_POLY)
-        second_map = make_config_area_map(ZONE_A_POLY)
-
-        result = Zone.objects.find_covering_maps(
-            {"p1": POINT_IN_A}, [first_map.id, second_map.id]
-        )
-
-        assert result == {"p1": {first_map.id, second_map.id}}
-
-    def test_each_point_gets_its_own_maps(self):
-        """A map only covers the points inside its zones."""
-        map_a = make_config_area_map(ZONE_A_POLY)
-        map_b = make_config_area_map(ZONE_B_POLY)
-
-        result = Zone.objects.find_covering_maps(
-            {"p1": POINT_IN_A, "p2": POINT_IN_B}, [map_a.id, map_b.id]
-        )
-
-        assert result == {"p1": {map_a.id}, "p2": {map_b.id}}
-
-    def test_point_outside_all_maps_is_absent(self):
-        """A point no map covers does not appear in the result."""
+    def test_line_inside_a_map_is_fully_covered(self):
+        """A line within one map's zones crosses that map only."""
         area_map = make_config_area_map(ZONE_A_POLY)
 
-        result = Zone.objects.find_covering_maps(
-            {"inside": POINT_IN_A, "outside": POINT_OUTSIDE}, [area_map.id]
+        result = Zone.objects.find_intersecting_maps({"h1": LINE_IN_A}, [area_map.id])
+
+        assert result == {"h1": IntersectingMaps({area_map.id}, True)}
+
+    def test_line_leaving_a_map_is_not_fully_covered(self):
+        """A line partly outside every map still lists the map it crosses."""
+        area_map = make_config_area_map(ZONE_A_POLY)
+
+        result = Zone.objects.find_intersecting_maps(
+            {"h1": LINE_FROM_A_INTO_GAP}, [area_map.id]
         )
 
-        assert result == {"inside": {area_map.id}}
+        assert result == {"h1": IntersectingMaps({area_map.id}, False)}
+
+    def test_line_across_adjacent_maps_is_covered_by_both(self):
+        """Two touching maps together cover a line running from one into the other."""
+        west_map = make_config_area_map(ZONE_A_POLY)
+        east_map = make_config_area_map(ZONE_EAST_OF_A_POLY)
+
+        result = Zone.objects.find_intersecting_maps(
+            {"h1": LINE_ACROSS_A_AND_EAST}, [west_map.id, east_map.id]
+        )
+
+        assert result == {"h1": IntersectingMaps({west_map.id, east_map.id}, True)}
+
+    def test_line_crossing_no_map_gets_no_maps(self):
+        """A line outside every map is kept in the result, crossing nothing."""
+        area_map = make_config_area_map(ZONE_A_POLY)
+
+        result = Zone.objects.find_intersecting_maps({"h1": LINE_IN_GAP}, [area_map.id])
+
+        assert result == {"h1": IntersectingMaps(set(), False)}
 
     def test_maps_not_requested_are_ignored(self):
-        """Only the given maps count, whatever else covers the point."""
-        requested_map = make_config_area_map(ZONE_B_POLY)
-        make_config_area_map(ZONE_A_POLY)
+        """Only the given maps count, whatever else the line crosses."""
+        requested_map = make_config_area_map(ZONE_A_POLY)
+        make_config_area_map(ZONE_EAST_OF_A_POLY)
 
-        result = Zone.objects.find_covering_maps({"p1": POINT_IN_A}, [requested_map.id])
+        result = Zone.objects.find_intersecting_maps(
+            {"h1": LINE_ACROSS_A_AND_EAST}, [requested_map.id]
+        )
 
-        assert result == {}
+        assert result == {"h1": IntersectingMaps({requested_map.id}, False)}
 
-    def test_map_covering_a_point_twice_is_listed_once(self):
-        """Overlapping zones inside one map still name that map once."""
-        area_map = make_config_area_map(ZONE_A_POLY, ZONE_A_POLY)
-
-        result = Zone.objects.find_covering_maps({"p1": POINT_IN_A}, [area_map.id])
-
-        assert result == {"p1": {area_map.id}}
-
-    def test_no_centroids_skips_the_query(self, django_assert_num_queries):
-        """A project without hedges costs no database round trip."""
+    def test_no_lines_skips_the_query(self, django_assert_num_queries):
+        """An empty VALUES list is invalid SQL, so no lines must skip the query."""
         area_map = make_config_area_map(ZONE_A_POLY)
 
         with django_assert_num_queries(0):
-            result = Zone.objects.find_covering_maps({}, [area_map.id])
-
-        assert result == {}
-
-    def test_no_maps_skips_the_query(self, django_assert_num_queries):
-        """A config without areas costs no database round trip."""
-        make_config_area_map(ZONE_A_POLY)
-
-        with django_assert_num_queries(0):
-            result = Zone.objects.find_covering_maps({"p1": POINT_IN_A}, [])
+            result = Zone.objects.find_intersecting_maps({}, [area_map.id])
 
         assert result == {}
 

@@ -23,8 +23,17 @@ AROUND_DEFAULT_HEDGE = MultiPolygon(
     srid=EPSG_WGS84,
 )
 
+# Shares the eastern edge of AROUND_DEFAULT_HEDGE.
+EAST_OF_DEFAULT_AREA = MultiPolygon(
+    Polygon(((3.7, 43.6), (3.9, 43.6), (3.9, 43.8), (3.7, 43.8), (3.7, 43.6))),
+    srid=EPSG_WGS84,
+)
+
 # A hedge in Vienne, outside AROUND_DEFAULT_HEDGE.
 OUTSIDE_DEFAULT_AREA = [{"lat": 47.0, "lng": 0.5}, {"lat": 47.001, "lng": 0.501}]
+
+# A hedge running east out of AROUND_DEFAULT_HEDGE into EAST_OF_DEFAULT_AREA.
+CROSSING_DEFAULT_AREA = [{"lat": 43.7, "lng": 3.65}, {"lat": 43.7, "lng": 3.75}]
 
 
 class ConfigAmenagementFactory(DjangoModelFactory):

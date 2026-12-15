@@ -1,6 +1,6 @@
 import logging
-from collections import defaultdict
 from datetime import timedelta
+from typing import NamedTuple
 
 from django.conf import settings
 from django.contrib.gis.db import models as gis_models
@@ -353,6 +353,13 @@ class MapImportBatchLine(models.Model):
         return f"Ligne {self.line_number}"
 
 
+class IntersectingMaps(NamedTuple):
+    """The maps a line crosses, and whether together they cover all of it."""
+
+    map_ids: set[int]
+    fully_covered: bool
+
+
 class ZoneManager(models.Manager):
     """Custom manager with helpers for optimizing Zone querying."""
 
@@ -431,33 +438,65 @@ class ZoneManager(models.Manager):
             lateral_filter="AND ST_Covers(zz.geometry, c.geom) LIMIT 1",
         )
 
-    def find_covering_maps(self, centroids, map_ids):
-        """Map each covered centroid key to the ids of the given maps covering it.
+    def find_intersecting_maps(self, lines, map_ids):
+        """Find which of the given maps each line crosses, and whether they cover all of it.
 
-        Keys come back as strings. Centroids outside every map are left out.
+        `lines` is a dict of GEOS lines in WGS84. The result keeps the same keys. A
+        line crossing no map gets no maps and is not covered.
         """
-        if not centroids or not map_ids:
-            return {}
+        maps_by_line = {}
+        for line_id in lines:
+            maps_by_line[line_id] = IntersectingMaps(set(), False)
+        if not lines or not map_ids:
+            return maps_by_line
 
-        values_sql, params = self._build_centroid_values(centroids)
-        params.append(list(map_ids))
+        line_rows = []
+        params = []
+        for line_id, line in lines.items():
+            line_rows.append("(%s, ST_GeomFromEWKT(%s))")
+            params.extend([line_id, line.ewkt])
+        params.append(map_ids)
+        values_sql = ", ".join(line_rows)
 
+        # ST_Union only exists for planar geometries, hence the casts.
+        # Merging large zones is slow, so only lines no single zone covers merge them.
         sql = f"""
-            WITH centroids(point_id, geom) AS (VALUES {values_sql})
-            SELECT c.point_id, z.map_id
-            FROM centroids c
-            JOIN geodata_zone z
-                ON z.map_id = ANY(%s) AND ST_Covers(z.geometry, c.geom)
+            WITH lines(line_id, line) AS (VALUES {values_sql}),
+            crossings AS (
+                SELECT
+                    lines.line_id,
+                    lines.line,
+                    array_agg(DISTINCT zone.map_id) AS map_ids,
+                    array_agg(zone.id) AS zone_ids,
+                    bool_or(ST_Covers(zone.geometry::geometry, lines.line)) AS inside_one_zone
+                FROM lines
+                JOIN geodata_zone zone
+                    ON zone.map_id = ANY(%s)
+                    AND ST_Intersects(zone.geometry, lines.line::geography)
+                GROUP BY lines.line_id, lines.line
+            )
+            SELECT
+                line_id,
+                map_ids,
+                CASE
+                    WHEN inside_one_zone THEN true
+                    ELSE (
+                        SELECT ST_Covers(ST_Union(geometry::geometry), crossings.line)
+                        FROM geodata_zone
+                        WHERE id = ANY(crossings.zone_ids)
+                    )
+                END
+            FROM crossings
         """
 
         with connection.cursor() as cursor:
             cursor.execute(sql, params)
             rows = cursor.fetchall()
 
-        covering_maps = defaultdict(set)
-        for point_id, map_id in rows:
-            covering_maps[point_id].add(map_id)
-        return dict(covering_maps)
+        for line_id, crossed_map_ids, fully_covered in rows:
+            crossed_maps = IntersectingMaps(set(crossed_map_ids), fully_covered)
+            maps_by_line[line_id] = crossed_maps
+        return maps_by_line
 
     def find_nearest(self, centroid, map_type, dept_code, max_distance_m):
         """Return the closest zone within ``max_distance_m``, or None.
