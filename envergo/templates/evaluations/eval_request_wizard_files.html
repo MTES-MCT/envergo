@@ -52,6 +52,10 @@
 
   </form>
 
+  {% if not request_submitted %}
+    {% include "evaluations/_leave_eval_request_modal.html" %}
+  {% endif %}
+
 {% endblock %}
 
 {% block extra_css %}
@@ -71,5 +75,8 @@
   <script defer src="{% static 'dropzone/dist/dropzone-min.js' %}"></script>
   <script defer src="{% static 'js/libs/dropzone-upload.js' %}"></script>
   <script defer src="{% static 'js/libs/configure-upload-form.js' %}"></script>
-
+  {% if not request_submitted %}
+    <script defer
+            src="{% static 'js/libs/eval_request_encourage_submission.js' %}"></script>
+  {% endif %}
 {% endblock %}
