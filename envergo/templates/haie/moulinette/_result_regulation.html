@@ -3,8 +3,13 @@
 {% load moulinette utils %}
 
 {% block regulation_title %}
-  <h4 class="regulation-title">
-    {% include "haie/moulinette/_result_regulation_title.html" with regulation=regulation category=category %}
+  <h4 class="fr-accordion__title">
+    <button class="fr-accordion__btn"
+            aria-expanded="false"
+            aria-controls="{{ regulation.slug }}-collapse"
+            data-fr-js-collapse-button="true">
+      {% include 'haie/moulinette/_result_regulation_title.html' with regulation=regulation category=category %}
+    </button>
   </h4>
 {% endblock %}
 
@@ -20,16 +25,26 @@
 {% endblock %}
 
 {% block regulation_body %}
-  {% show_regulation_body regulation category as body_content %}
-  {% if body_content %}<div class="fr-mb-3w">{{ body_content }}</div>{% endif %}
+  <div id="{{ regulation.slug }}-collapse"
+       class="fr-collapse"
+       data-fr-js-collapse="true">
+    {% if regulation.subtitle %}
+      <div>
+        <br />
+        <span class="undertitle">{{ regulation.subtitle }}</span>
+      </div>
+    {% endif %}
+    {% show_regulation_body regulation category as body_content %}
+    {% if body_content %}<div class="fr-mb-3w">{{ body_content }}</div>{% endif %}
 
-  {% if regulation.show_criteria and regulation.criteria.all %}
-    {% for criterion in regulation.criteria.all %}
-      {% if criterion.should_be_displayed %}
-        {% if criterion.evaluator.category == category %}
-          {% show_criterion_body regulation criterion %}
+    {% if regulation.show_criteria and regulation.criteria.all %}
+      {% for criterion in regulation.criteria.all %}
+        {% if criterion.should_be_displayed %}
+          {% if criterion.evaluator.category == category %}
+            {% show_criterion_body regulation criterion %}
+          {% endif %}
         {% endif %}
-      {% endif %}
-    {% endfor %}
-  {% endif %}
+      {% endfor %}
+    {% endif %}
+  </div>
 {% endblock %}

@@ -803,6 +803,42 @@ button#project-summary-hedge-input-open-btn {
   background-color: var(--grey-1000-50);
 }
 
+// Result accordion
+
+.guh-result {
+  .fr-accordion__btn {
+    padding: 0.75rem 0;
+    font-weight: 700;
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    color: inherit;
+
+    &::after {
+      margin-left: 0.35rem;
+    }
+
+    &[aria-expanded="true"] {
+      background-color: var(--hover-tint);
+
+      --hover: inherit;
+      --active: inherit;
+    }
+  }
+
+  section.regulation {
+    margin: 0;
+    margin-bottom: 1px solid grey;
+  }
+
+  section.regulation + section.regulation {
+    border-top: 1px solid var(--border-default-grey);
+  }
+
+  .result-badge {
+    margin-left: auto;
+  }
+}
+
 /**
  * Page project instructor view
  */
