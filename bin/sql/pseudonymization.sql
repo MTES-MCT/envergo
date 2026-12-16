@@ -53,6 +53,11 @@ SELECT e.id,
    AND e.metadata ->> 'lng' ~ '^-?[0-9]+(\.[0-9]+)?$'
    AND e.metadata ->> 'lat' ~ '^-?[0-9]+(\.[0-9]+)?$';
 
+-- The pétitionnaire name and structure are copied from the raw dossier for the list.
+UPDATE petitions_petitionproject
+   SET applicant_name = 'Pétitionnaire ' || id,
+       organization = CASE WHEN organization = '' THEN '' ELSE 'Structure ' || id END;
+
 -- Event metadata is free-form: it loses its personal keys, and its urls their
 -- personal parameters.
 UPDATE analytics_event
