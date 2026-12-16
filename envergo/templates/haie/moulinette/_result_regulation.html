@@ -6,12 +6,14 @@
   <h4 class="fr-accordion__title">
     <button class="fr-accordion__btn"
             aria-expanded="false"
-            aria-controls="{{ regulation.slug }}-collapse"
+            aria-controls="{{ regulation.slug }}-content"
             data-fr-js-collapse-button="true">
       {% include 'haie/moulinette/_result_regulation_title.html' with regulation=regulation category=category %}
     </button>
   </h4>
 {% endblock %}
+
+{% block content_attributes %}class="fr-collapse" data-fr-js-collapse="true"{% endblock %}
 
 {% block map %}
   {% with map=regulation.maps_by_category|get_item:category %}
@@ -25,26 +27,22 @@
 {% endblock %}
 
 {% block regulation_body %}
-  <div id="{{ regulation.slug }}-collapse"
-       class="fr-collapse"
-       data-fr-js-collapse="true">
-    {% if regulation.subtitle %}
-      <div>
-        <br />
-        <span class="undertitle">{{ regulation.subtitle }}</span>
-      </div>
-    {% endif %}
-    {% show_regulation_body regulation category as body_content %}
-    {% if body_content %}<div class="fr-mb-3w">{{ body_content }}</div>{% endif %}
+  {% if regulation.subtitle %}
+    <div>
+      <br />
+      <span class="undertitle">{{ regulation.subtitle }}</span>
+    </div>
+  {% endif %}
+  {% show_regulation_body regulation category as body_content %}
+  {% if body_content %}<div class="fr-mb-3w">{{ body_content }}</div>{% endif %}
 
-    {% if regulation.show_criteria and regulation.criteria.all %}
-      {% for criterion in regulation.criteria.all %}
-        {% if criterion.should_be_displayed %}
-          {% if criterion.evaluator.category == category %}
-            {% show_criterion_body regulation criterion %}
-          {% endif %}
+  {% if regulation.show_criteria and regulation.criteria.all %}
+    {% for criterion in regulation.criteria.all %}
+      {% if criterion.should_be_displayed %}
+        {% if criterion.evaluator.category == category %}
+          {% show_criterion_body regulation criterion %}
         {% endif %}
-      {% endfor %}
-    {% endif %}
-  </div>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
 {% endblock %}
