@@ -390,7 +390,7 @@ class ImpactZoneHumideIOTA(ZoneHumideMixin, SelfDeclarationMixin, CriterionEvalu
             wetland_status = "outside"
 
         iota_result = self.moulinette.loi_sur_leau.result
-        created_surface = "zero" if self.catalog["created_surface"] == 0 else "gt_0"
+        created_surface = "zero" if self.catalog["created_surface"] <= 0 else "gt_0"
 
         return wetland_status, iota_result, created_surface
 
@@ -530,7 +530,7 @@ class ImpactZoneHumideIOTAStrict(
             wetland_status = "outside"
 
         iota_result = self.moulinette.loi_sur_leau.result
-        created_surface = "zero" if self.catalog["created_surface"] == 0 else "gt_0"
+        created_surface = "zero" if self.catalog["created_surface"] <= 0 else "gt_0"
 
         return wetland_status, iota_result, created_surface
 
