@@ -1,8 +1,10 @@
 import ipaddress
 import logging
-import socket
 from datetime import timedelta
 
+import dns.exception
+import dns.resolver
+import dns.reversename
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
@@ -11,6 +13,9 @@ from envergo.users.models import GuhRole
 from envergo.utils.urls import extract_mtm_params, update_qs
 
 logger = logging.getLogger(__name__)
+
+# The lookup runs while the page renders, so keep it short
+REVERSE_DNS_TIMEOUT = 3
 
 
 def is_request_from_a_bot(request):
@@ -39,21 +44,28 @@ def is_request_from_a_bot(request):
     except ValueError:
         return False
 
-    # Find domain corresponding to ip
-    socket.setdefaulttimeout(3)
-    try:
-        host = socket.gethostbyaddr(request_ip)[0]
-    except OSError:
+    host = find_host_name(request_ip)
+    if host is None:
         return False
 
     logger.info("Request from ip %s, found matching domain %r", request_ip, host)
 
-    # Does the request's domain matches a known bot domain?
-    for bot_domain in bot_domains:
-        if host.endswith(bot_domain):
-            return True
+    return any(
+        host == bot_domain or host.endswith(f".{bot_domain}")
+        for bot_domain in bot_domains
+    )
 
-    return False
+
+def find_host_name(ip):
+    """Return the host name of the ip through a reverse dns lookup, or None."""
+    try:
+        answer = dns.resolver.resolve(
+            dns.reversename.from_address(ip), "PTR", lifetime=REVERSE_DNS_TIMEOUT
+        )
+    except dns.exception.DNSException:
+        return None
+
+    return str(answer[0]).rstrip(".")
 
 
 def log_event(category, event, request, **kwargs):
