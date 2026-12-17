@@ -32,12 +32,12 @@ class TestValuesByHedge:
     def test_hedge_inside_an_area_takes_the_area_value(self):
         """An area overrides the department value over its zones."""
         config = make_config()
-        ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
+        area = ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
         hedge = HedgeFactory()
 
         values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: [AREA_RANGE]}
+        assert values == {hedge.id: [(AREA_RANGE, area)]}
 
     def test_hedge_outside_every_area_takes_the_department_value(self):
         """Outside every area, the department value applies, not the nearest area's."""
@@ -47,7 +47,7 @@ class TestValuesByHedge:
 
         values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: [DEPARTMENT_RANGE]}
+        assert values == {hedge.id: [(DEPARTMENT_RANGE, None)]}
 
     def test_other_config_areas_are_ignored(self):
         """Only the config's own areas apply."""
@@ -58,23 +58,23 @@ class TestValuesByHedge:
 
         values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: [DEPARTMENT_RANGE]}
+        assert values == {hedge.id: [(DEPARTMENT_RANGE, None)]}
 
     def test_hedge_crossing_an_area_border_takes_both_values(self):
         """The part of the hedge outside the area falls under the department."""
         config = make_config()
-        ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
+        area = ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
         hedge = HedgeFactory(latLngs=CROSSING_DEFAULT_AREA)
 
         values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: [AREA_RANGE, DEPARTMENT_RANGE]}
+        assert values == {hedge.id: [(AREA_RANGE, area), (DEPARTMENT_RANGE, None)]}
 
     def test_hedge_across_two_adjacent_areas_takes_both_area_values(self):
         """A hedge fully inside the areas takes no department value."""
         config = make_config()
-        ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
-        ConfigHaieAreaFactory(
+        area = ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
+        other_area = ConfigHaieAreaFactory(
             config=config,
             prohibition_range=OTHER_AREA_RANGE,
             map__zones__geometry=EAST_OF_DEFAULT_AREA,
@@ -83,12 +83,14 @@ class TestValuesByHedge:
 
         values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: [AREA_RANGE, OTHER_AREA_RANGE]}
+        assert values == {
+            hedge.id: [(AREA_RANGE, area), (OTHER_AREA_RANGE, other_area)]
+        }
 
     def test_area_leaving_the_setting_blank_does_not_cover_the_hedge(self):
         """Only areas filling the setting keep the department value away."""
         config = make_config()
-        ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
+        area = ConfigHaieAreaFactory(config=config, prohibition_range=AREA_RANGE)
         ConfigHaieAreaFactory(
             config=config,
             prohibition_range=None,
@@ -98,7 +100,7 @@ class TestValuesByHedge:
 
         values = HedgeSettings(config, [hedge]).values_by_hedge("prohibition_range")
 
-        assert values == {hedge.id: [AREA_RANGE, DEPARTMENT_RANGE]}
+        assert values == {hedge.id: [(AREA_RANGE, area), (DEPARTMENT_RANGE, None)]}
 
 
 class TestHedgeSettingsQueries:

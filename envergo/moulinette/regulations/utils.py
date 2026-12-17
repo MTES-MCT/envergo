@@ -103,7 +103,8 @@ def ensure_ru_hedge_data(moulinette, hedges):
 
     hedge_data = {}
     for hedge in hedges:
-        coefficient_sets = coefficient_sets_by_hedge[hedge.id]
+        hedge_values = coefficient_sets_by_hedge[hedge.id]
+        coefficient_sets = [coefficients for coefficients, _area in hedge_values]
         hedge_data[hedge.id] = record_with_highest_coefficient(
             hedge, coefficient_sets, density_400
         )

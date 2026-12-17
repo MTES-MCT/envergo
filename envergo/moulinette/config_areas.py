@@ -16,10 +16,10 @@ class HedgeSettings:
         self.hedges = hedges
 
     def values_by_hedge(self, setting):
-        """Map each hedge id to its values of `setting`.
+        """Map each hedge id to its (value, area) pairs for `setting`.
 
         Values come from the areas its line crosses, plus the department when
-        they do not cover it.
+        they do not cover it. The department's value comes with None as its area.
 
         `setting` is a field name shared by the config and its areas. An area
         leaving it blank does not count.
@@ -38,12 +38,12 @@ class HedgeSettings:
             crossed_maps = maps_by_hedge[hedge.id]
 
             hedge_values = [
-                getattr(area, setting)
+                (getattr(area, setting), area)
                 for area in setting_areas
                 if area.map_id in crossed_maps.map_ids
             ]
             if not crossed_maps.fully_covered:
-                hedge_values.append(department_value)
+                hedge_values.append((department_value, None))
 
             values[hedge.id] = hedge_values
 
@@ -52,4 +52,5 @@ class HedgeSettings:
     @cached_property
     def areas(self):
         """The config's areas, loaded once whatever the number of settings read."""
-        return list(self.config.areas.order_by("id"))
+        areas = self.config.areas.select_related("map").defer("map__geometry")
+        return list(areas.order_by("id"))
