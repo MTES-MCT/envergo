@@ -306,6 +306,7 @@ class ImpactZoneHumideIOTA(ZoneHumideMixin, SelfDeclarationMixin, CriterionEvalu
         "action_requise_tout_dpt_interdit",
         "non_soumis",
         "non_soumis_dehors",
+        "non_soumis_zero_impact",
     ]
 
     CODE_MATRIX = {
@@ -364,6 +365,7 @@ class ImpactZoneHumideIOTA(ZoneHumideMixin, SelfDeclarationMixin, CriterionEvalu
         "action_requise_tout_dpt_interdit": RESULTS.action_requise,
         "non_soumis": RESULTS.non_soumis,
         "non_soumis_dehors": RESULTS.non_soumis,
+        "non_soumis_zero_impact": RESULTS.non_soumis,
     }
 
     def get_result_data(self):
