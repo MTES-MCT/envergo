@@ -34,7 +34,9 @@
         </li>
         <li>
           <strong>Période d’interdiction :</strong>
-          {{ object.prohibition_period.display|default:"non renseignée" }}
+          {% if object.prohibition_period or not prohibition_period_areas %}
+            {{ object.prohibition_period.display|default:"non renseignée" }}
+          {% endif %}
           {% if prohibition_period_areas %}
             <ul>
               {% for area in prohibition_period_areas %}
