@@ -13,6 +13,7 @@ from envergo.geodata.tests.factories import DepartmentFactory, calvados_polygon
 from envergo.hedges.models import HedgeCategory
 from envergo.hedges.tests.factories import HedgeDataFactory, HedgeFactory
 from envergo.moulinette.tests.factories import (
+    ConfigHaieAreaFactory,
     CriterionFactory,
     DCConfigHaieFactory,
     PerimeterFactory,
@@ -838,6 +839,28 @@ def test_confighaie_settings_view(
     response = client.get(url)
     # THEN redirect to confighaie list
     assert response.status_code == 404
+
+
+def test_confighaie_settings_view_with_zone_periods_only(
+    client,
+    loire_atlantique_department,  # noqa
+    haie_coordinator_44,
+):
+    """With zone periods, a missing department period is not flagged as unset."""
+    config = DCConfigHaieFactory(
+        department=loire_atlantique_department, prohibition_range=None
+    )
+    ConfigHaieAreaFactory(
+        config=config,
+        prohibition_range=DateRange(date(2027, 3, 1), date(2027, 8, 1)),
+    )
+    client.force_login(haie_coordinator_44)
+
+    response = client.get("/parametrage/44/")
+
+    content = response.content.decode()
+    assert "du 1er mars au 31 juillet inclus" in content
+    assert "non renseignée" not in content
 
 
 def test_confighaie_settings_view_map_display(
