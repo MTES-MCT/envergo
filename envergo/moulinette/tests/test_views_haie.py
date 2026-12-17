@@ -846,7 +846,7 @@ def test_confighaie_settings_view_shows_area_coefficients(
     loire_atlantique_department,  # noqa
     haie_coordinator_44,
 ):
-    """The settings page shows the department's coefficients, then each area's."""
+    """The settings page shows each area's coefficients, then the department's."""
     config = RUConfigHaieFactory(department=loire_atlantique_department)
     area_coefficients = {**config.compensation_coefficients, "R5_arboree_HD": 4.25}
     ConfigHaieAreaFactory(
@@ -863,6 +863,26 @@ def test_confighaie_settings_view_shows_area_coefficients(
     assert "1,50" in content
     assert "Zone « Zone ripisylve »" in content
     assert "4,25" in content
+    area_title = content.index("Zone « Zone ripisylve »")
+    department_title = content.index("Coefficients applicables hors des zones")
+    assert area_title < department_title
+
+
+def test_confighaie_settings_view_without_areas_has_no_outside_zones_title(
+    client,
+    loire_atlantique_department,  # noqa
+    haie_coordinator_44,
+):
+    """Without areas, the department's coefficients need no title."""
+    RUConfigHaieFactory(department=loire_atlantique_department)
+    client.force_login(haie_coordinator_44)
+
+    url = reverse("confighaie_settings", kwargs={"department": "44"})
+    response = client.get(url)
+
+    content = response.content.decode()
+    assert "1,50" in content
+    assert "Coefficients applicables hors des zones" not in content
 
 
 def test_confighaie_settings_view_map_display(

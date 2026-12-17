@@ -2803,7 +2803,8 @@ class MoulinetteHaie(MoulinetteHaieUrlMixin, Moulinette):
 
         hedge_settings = HedgeSettings(self.config, hedges_to_remove)
         periods_by_hedge = hedge_settings.values_by_hedge("prohibition_period")
-        periods = chain.from_iterable(periods_by_hedge.values())
+        hedge_values = chain.from_iterable(periods_by_hedge.values())
+        periods = [period for period, _area in hedge_values]
         return ProhibitionPeriod.covering(periods)
 
     def get_debug_context(self):

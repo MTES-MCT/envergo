@@ -19,6 +19,7 @@
               <th scope="col">Haie</th>
               <th scope="col">Type</th>
               <th scope="col">Longueur</th>
+              {% if show_zone %}<th scope="col">Zone</th>{% endif %}
               {% if show_ru_columns %}
                 <th scope="col">
                   Densité moyenne
@@ -62,6 +63,7 @@
                 <th scope="row">{{ row.hedge_id }}</th>
                 <td>{{ row.hedge_type }}</td>
                 <td>{{ row.length }} m</td>
+                {% if show_zone %}<td>{{ row.zone_name|default:"-" }}</td>{% endif %}
                 {% if show_ru_columns %}
                   <td>
                     {% if row.x_densite != None %}

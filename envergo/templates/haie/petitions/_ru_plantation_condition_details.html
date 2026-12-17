@@ -25,7 +25,7 @@
       </button>
     </h3>
     <div id="accordion-coeff-matrix-{{ regulation_slug }}" class="fr-collapse">
-      {% for coefficients in ru_coefficient_sets %}
+      {% for zone_name, coefficients in ru_coefficient_sets.items %}
         {% include 'haie/_ru_coefficient_matrix.html' %}
       {% endfor %}
     </div>
