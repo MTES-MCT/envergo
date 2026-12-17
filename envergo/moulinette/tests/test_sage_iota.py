@@ -56,7 +56,10 @@ def test_iota_soumis_without_created_surface_is_non_soumis(sage_iota_criterion):
     moulinette.evaluate()
 
     assert moulinette.loi_sur_leau.result in ("soumis", "soumis_ou_pac")
-    assert moulinette.sage.interdiction_impact_zh_iota.result_code == "non_soumis"
+    assert (
+        moulinette.sage.interdiction_impact_zh_iota.result_code
+        == "non_soumis_zero_impact"
+    )
     assert moulinette.sage.result == "non_soumis"
 
 
