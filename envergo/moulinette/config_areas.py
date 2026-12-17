@@ -25,9 +25,7 @@ class HedgeSettings:
         leaving it blank does not count.
         """
         department_value = getattr(self.config, setting)
-        setting_areas = [
-            area for area in self.areas if getattr(area, setting) is not None
-        ]
+        setting_areas = self.areas_filling(setting)
 
         lines = {hedge.id: hedge.geos_geometry for hedge in self.hedges}
         area_map_ids = [area.map_id for area in setting_areas]
@@ -48,6 +46,10 @@ class HedgeSettings:
             values[hedge.id] = hedge_values
 
         return values
+
+    def areas_filling(self, setting):
+        """The config's areas that set a value for `setting`."""
+        return [area for area in self.areas if getattr(area, setting)]
 
     @cached_property
     def areas(self):

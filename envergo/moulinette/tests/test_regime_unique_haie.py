@@ -212,6 +212,12 @@ def raw_coefficients(moulinette):
     return {h: record["raw_coefficient"] for h, record in hedge_data.items()}
 
 
+def zone_names(moulinette):
+    """Extract the zone name of each hedge from the catalog's ru_hedge_data."""
+    hedge_data = moulinette.catalog["ru_hedge_data"]
+    return [record["zone_name"] for record in hedge_data.values()]
+
+
 class TestAreaCoefficients:
     """Hedges take the coefficients of the areas they cross, else the department's."""
 
@@ -223,6 +229,7 @@ class TestAreaCoefficients:
         ConfigHaieAreaFactory(
             config=config,
             compensation_coefficients=make_coefficients(50, 3.0, 3.5, 4.0, 4.5),
+            map__name="Ripisylve",
         )
         moulinette = make_moulinette_haie_with_density(
             density=80,
@@ -230,6 +237,7 @@ class TestAreaCoefficients:
             reimplantation="replantation",
         )
         assert list(raw_coefficients(moulinette).values()) == [4.0]
+        assert zone_names(moulinette) == ["Ripisylve"]
 
     def test_hedge_outside_every_area_uses_the_department_coefficients(self):
         """Outside the areas, the department's coefficients apply."""
@@ -245,6 +253,17 @@ class TestAreaCoefficients:
             density=80, hedges=[hedge], reimplantation="replantation"
         )
         assert list(raw_coefficients(moulinette).values()) == [1.2]
+        assert zone_names(moulinette) == ["Hors zones"]
+
+    def test_department_without_areas_names_no_zone(self):
+        """Without areas, the department's coefficients belong to no zone."""
+        RUConfigHaieFactory()
+        moulinette = make_moulinette_haie_with_density(
+            density=80,
+            hedges=[make_hedge_factory(length=100, type_haie="mixte")],
+            reimplantation="replantation",
+        )
+        assert zone_names(moulinette) == [None]
 
     def test_hedge_crossing_two_areas_keeps_the_highest_coefficient(self):
         """A hedge under several coefficient sets takes the most restrictive one."""
@@ -256,6 +275,7 @@ class TestAreaCoefficients:
         ConfigHaieAreaFactory(
             config=config,
             compensation_coefficients=make_coefficients(50, 1.0, 1.0, 3.0, 3.0),
+            map__name="Zone est",
             map__zones__geometry=EAST_OF_DEFAULT_AREA,
         )
         hedge = make_hedge_along(CROSSING_DEFAULT_AREA, type_haie="mixte")
@@ -263,6 +283,7 @@ class TestAreaCoefficients:
             density=80, hedges=[hedge], reimplantation="replantation"
         )
         assert list(raw_coefficients(moulinette).values()) == [3.0]
+        assert zone_names(moulinette) == ["Zone est"]
 
     def test_each_set_applies_its_own_density_threshold(self):
         """Same project density can be high under one set and low under another."""
@@ -376,10 +397,13 @@ class TestPerHedgeCoefficients:
         The error is logged once, whatever the number of coefficient sets.
         """
         hedge = make_hedge_factory(length=100, type_haie=hedge_type)
-        coefficient_sets = [COMPENSATION_COEFFICIENTS, COMPENSATION_COEFFICIENTS]
+        named_coefficient_sets = [
+            (COMPENSATION_COEFFICIENTS, None),
+            (COMPENSATION_COEFFICIENTS, None),
+        ]
 
         record = record_with_highest_coefficient(
-            hedge, coefficient_sets, density_400=80
+            hedge, named_coefficient_sets, density_400=80
         )
 
         assert len(caplog.records) == 1

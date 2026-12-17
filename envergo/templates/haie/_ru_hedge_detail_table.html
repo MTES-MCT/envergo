@@ -9,6 +9,7 @@
               <th scope="col">Haie</th>
               <th scope="col">Type</th>
               <th scope="col">Longueur</th>
+              {% if show_zone %}<th scope="col">Zone</th>{% endif %}
               <th scope="col">Seuil densité</th>
               <th scope="col">Densité</th>
               {% if show_ep_columns %}
@@ -40,6 +41,7 @@
                 <th scope="row">{{ row.hedge_id }}</th>
                 <td>{{ row.hedge_type }}</td>
                 <td>{{ row.length }} m</td>
+                {% if show_zone %}<td>{{ row.zone_name|default:"-" }}</td>{% endif %}
                 <td>
                   {% if row.x_densite != None %}
                     {{ row.x_densite }} ml/ha

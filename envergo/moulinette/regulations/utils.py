@@ -55,6 +55,7 @@ def hedge_record_without_coefficient(hedge):
         "hedge_type": hedge.hedge_type,
         "length": round(hedge.length),
         "coefficients": None,
+        "zone_name": None,
         "x_densite": None,
         "high_density": None,
         "raw_coefficient": 0.0,
@@ -62,7 +63,7 @@ def hedge_record_without_coefficient(hedge):
     }
 
 
-def compute_hedge_data(hedge, coeff_category, coefficients, density_400):
+def compute_hedge_data(hedge, coeff_category, coefficients, zone_name, density_400):
     """Return the coefficient record of one hedge to remove under one coefficient set."""
     x_densite = coefficients.get(DENSITY_THRESHOLD_KEY, 0.0)
     high_density = density_400 >= x_densite
@@ -77,6 +78,7 @@ def compute_hedge_data(hedge, coeff_category, coefficients, density_400):
         "hedge_type": hedge.hedge_type,
         "length": round(hedge.length),
         "coefficients": coefficients,
+        "zone_name": zone_name,
         "x_densite": x_densite,
         "high_density": high_density,
         "raw_coefficient": raw_coefficient,
@@ -100,13 +102,16 @@ def ensure_ru_hedge_data(moulinette, hedges):
     hedge_settings = HedgeSettings(moulinette.config, hedges)
     setting = "compensation_coefficients"
     coefficient_sets_by_hedge = hedge_settings.values_by_hedge(setting)
+    department_has_zones = bool(hedge_settings.areas_filling(setting))
 
     hedge_data = {}
     for hedge in hedges:
-        hedge_values = coefficient_sets_by_hedge[hedge.id]
-        coefficient_sets = [coefficients for coefficients, _area in hedge_values]
+        named_coefficient_sets = [
+            (coefficients, zone_name_for(area, department_has_zones))
+            for coefficients, area in coefficient_sets_by_hedge[hedge.id]
+        ]
         hedge_data[hedge.id] = record_with_highest_coefficient(
-            hedge, coefficient_sets, density_400
+            hedge, named_coefficient_sets, density_400
         )
 
     all_coefficients_available = all(
@@ -117,8 +122,20 @@ def ensure_ru_hedge_data(moulinette, hedges):
     moulinette.catalog["ru_all_coefficients_available"] = all_coefficients_available
 
 
-def record_with_highest_coefficient(hedge, coefficient_sets, density_400):
+def zone_name_for(area, department_has_zones):
+    """Name of the zone a coefficient set applies to, None without zones."""
+    name = None
+    if area is not None:
+        name = area.map.name
+    elif department_has_zones:
+        name = "Hors zones"
+    return name
+
+
+def record_with_highest_coefficient(hedge, named_coefficient_sets, density_400):
     """The hedge's record under the set giving it the highest raw coefficient.
+
+    `named_coefficient_sets` holds (coefficients, zone name) pairs.
 
     The EP bonus plays no part in the choice. A hedge of a type without RU
     coefficient has no coefficient available.
@@ -136,19 +153,22 @@ def record_with_highest_coefficient(hedge, coefficient_sets, density_400):
         return hedge_record_without_coefficient(hedge)
 
     records = [
-        compute_hedge_data(hedge, coeff_category, coefficients, density_400)
-        for coefficients in coefficient_sets
+        compute_hedge_data(hedge, coeff_category, coefficients, zone_name, density_400)
+        for coefficients, zone_name in named_coefficient_sets
     ]
     return max(records, key=lambda record: record["raw_coefficient"])
 
 
 def collect_coefficient_sets(hedge_data):
-    """Return the distinct coefficient sets used by the hedges."""
-    coefficient_sets = []
+    """Map the name of each zone the hedges fall in to its coefficient set.
+
+    A department without zones has a single set, under the name None.
+    """
+    coefficient_sets = {}
     for record in hedge_data.values():
         coefficients = record["coefficients"]
-        if coefficients is not None and coefficients not in coefficient_sets:
-            coefficient_sets.append(coefficients)
+        if coefficients is not None:
+            coefficient_sets[record["zone_name"]] = coefficients
     return coefficient_sets
 
 
@@ -169,6 +189,7 @@ def build_ru_hedge_detail_rows(hedge_data):
                 "hedge_id": hedge_id,
                 "hedge_type": ru_label or base_label,
                 "length": record["length"],
+                "zone_name": record["zone_name"],
                 "x_densite": record["x_densite"],
                 "high_density": record["high_density"],
                 "coeff_ru_brut": round(record["raw_coefficient"], 2),
