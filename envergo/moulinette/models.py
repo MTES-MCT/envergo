@@ -1397,9 +1397,9 @@ class ConfigHaie(ConfigBase):
         validators=[validate_prohibition_range],
     )
     prohibition_range_document_url = models.URLField(
-        "Carte des périodes d’interdiction",
+        "URL carte des périodes d’interdiction",
         blank=True,
-        help_text="Affichée pour l’entretien de haies quand aucune période n’est renseignée.",
+        help_text="Lien affiché quand aucune période par défaut n’est renseignée.",
     )
 
     guh_structure = models.CharField(
