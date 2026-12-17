@@ -1,0 +1,14 @@
+changelog:
+  categories:
+    - title: Commun 🛠
+      labels:
+        - commun
+    - title: Envergo 🐸
+      labels:
+        - envergo
+    - title: Guichet Unique de la Haie 🌳
+      labels:
+        - guh
+    - title: Autres changements 🐫
+      labels:
+        - "*"

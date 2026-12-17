@@ -11,7 +11,7 @@ from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.files.base import ContentFile
 from django.db import models, transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import QueryDict
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -33,9 +33,11 @@ from envergo.petitions.services import (
     declaration_receipt_message,
     dossier_state_changed_outside_guh_alert,
     dossier_submission_alert,
+    get_field_data_from_dn_dossier,
     log_dossier_submission_event,
     update_demarche_numerique_status,
 )
+from envergo.users.models import User
 from envergo.utils.models import ResultSnapshotBase
 from envergo.utils.urls import extract_param_from_url, update_qs
 
@@ -163,8 +165,65 @@ def declaration_due_date(submission_date: date) -> date:
     return submission_date + relativedelta(months=2)
 
 
+def coordinator_followers_qs():
+    return (
+        User.objects.filter(is_superuser=False)
+        .filter(is_coordinator=True)
+        .filter(followed_petition_projects=OuterRef("pk"))
+        .filter(departments=OuterRef("department"))
+    )
+
+
 class PetitionProjectQuerySet(models.QuerySet):
     """Named selections of petition projects."""
+
+    def matching(self, query: str):
+        """The dossiers matching the search query, or all of them without a query."""
+        if not query:
+            return self
+
+        condition = Q(reference__icontains=query)
+
+        # Split the search text into pure alphanumeric words to allow separator omission
+        # (e.g. "saint pardon" finds "Saint-Pardon-De-Conques")
+        words = "".join(c if c.isalnum() else " " for c in query).split()
+        if words:
+            words_condition = Q()
+            for word in words:
+                words_condition &= (
+                    Q(applicant_name__unaccent__icontains=word)
+                    | Q(organization__unaccent__icontains=word)
+                    | Q(city__unaccent__icontains=word)
+                )
+            condition |= words_condition
+        # A numéro de dossier as typed by an instructor: digits, maybe with dashes or spaces.
+        digits = "".join(query.split()).replace("-", "")
+        if digits.isdecimal():
+            condition |= Q(demarche_numerique_dossier_number__contains=digits)
+        return self.filter(condition)
+
+    def followed_by(self, value: str, user):
+        """The dossiers followed by `user` ("me"), by no coordinator ("nobody"), or all of them."""
+        if value == "me":
+            return self.filter(followed_by=user)
+        if value == "nobody":
+            return self.filter(~Exists(coordinator_followers_qs()))
+        return self
+
+    def in_categories(self, categories: list[str]):
+        """The dossiers in the given categories, or all of them when none or all are given."""
+        all_category_values = {c.value for c in HedgeCategory}
+        if categories and set(categories) != all_category_values:
+            return self.filter(_category__in=categories)
+        return self
+
+    def open(self):
+        """The dossiers not closed."""
+        return self.exclude(stage=STAGES.closed)
+
+    def closed(self):
+        """The closed dossiers."""
+        return self.filter(stage=STAGES.closed)
 
     def regime_unique(self):
         """The dossiers under the régime unique."""
@@ -613,6 +672,24 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
         blank=True,
         verbose_name="Instructeurs suivant le projet",
     )
+    applicant_name = models.CharField(
+        "Nom du pétitionnaire",
+        help_text="Copié depuis « Démarche numérique » à chaque synchronisation.",
+        max_length=512,
+        blank=True,
+    )
+    organization = models.CharField(
+        "Nom de la structure",
+        help_text="Copié depuis « Démarche numérique » à chaque synchronisation.",
+        max_length=512,
+        blank=True,
+    )
+    city = models.CharField(
+        "Commune du projet",
+        help_text="Copiée depuis « Démarche numérique » à chaque synchronisation.",
+        max_length=512,
+        blank=True,
+    )
     latest_petitioner_msg = models.DateTimeField(
         verbose_name="Date du dernier message pétitionnaire",
         null=True,
@@ -818,6 +895,22 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
             self.update_demarche_numerique_cache(fetched_dossier)
             self.save()
 
+    def refresh_search_fields(self):
+        """Copy the pétitionnaire name, the structure and the commune from the cached dossier."""
+        dossier = self.prefetched_dossier
+        config = self.config
+        dn_config = config.demarche_numerique_config if config else None
+
+        def read_field(field_name):
+            if not (dossier and dn_config):
+                return ""
+            item = get_field_data_from_dn_dossier(field_name, dn_config, dossier)
+            return (item.value if item else None) or ""
+
+        self.applicant_name = (dossier.applicant_name if dossier else None) or ""
+        self.organization = read_field("organization")
+        self.city = read_field("city")
+
     def record_submission(self, fetched_dossier: dict):
         """Apply the dépôt of the dossier to the project."""
         submission_date = read_submission_date(fetched_dossier)
@@ -858,6 +951,7 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
 
         self.demarche_numerique_raw_dossier = fetched_dossier
         self.clear_cached_properties()
+        self.refresh_search_fields()
 
         # Dossiers fetched without messages keep the previous date.
         if "messages" in fetched_dossier:
@@ -871,6 +965,7 @@ class PetitionProject(InstructionMixin, MoulinetteHaieUrlMixin, models.Model):
         date_param = {"date": submission_date.isoformat()}
         self.moulinette_url = update_qs(self.moulinette_url, date_param)
         self.clear_cached_properties()
+        self.refresh_search_fields()
 
         simulations = list(self.simulations.all())
         for simulation in simulations:
