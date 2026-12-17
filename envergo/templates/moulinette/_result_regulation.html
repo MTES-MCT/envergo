@@ -1,18 +1,23 @@
 {% load evaluations moulinette %}
 
-<section class="regulation fr-mb-5w" id="regulation_{{ regulation.slug }}">
+<section class="regulation" id="regulation_{{ regulation.slug }}">
   {% block regulation_title %}
     <h2>{% include 'moulinette/_result_regulation_title.html' with regulation=regulation %}</h2>
   {% endblock %}
-  {% block map %}
-    {% if regulation.display_map %}
-      {% if regulation.display_perimeter %}
-        {% perimeter_detail regulation %}
+
+  <div id="{{ regulation.slug }}-content"
+       {% block content_attributes %}{% endblock %}>
+
+    {% block map %}
+      {% if regulation.display_map %}
+        {% if regulation.display_perimeter %}
+          {% perimeter_detail regulation %}
+        {% endif %}
+        {% include '_map_snippet.html' with map=regulation.map map_id=regulation.slug %}
       {% endif %}
-      {% include '_map_snippet.html' with map=regulation.map map_id=regulation.slug %}
-    {% endif %}
-  {% endblock %}
+    {% endblock %}
 
-  {% block regulation_body %}{% endblock %}
+    {% block regulation_body %}{% endblock %}
 
+  </div>
 </section>

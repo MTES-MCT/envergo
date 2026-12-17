@@ -1,14 +1,8 @@
 {% load utils %}
 {% load evaluations %}
 
-<span class="content">
-  {{ regulation.title }}
-  {% if regulation.subtitle %}
-    <br />
-    <span class="undertitle">{{ regulation.subtitle }}</span>
-  {% endif %}
-</span>
+<span class="content">{{ regulation.title }}</span>
 
 {% with result=regulation.results_by_category|get_item:category %}
-  {% result_tag result %}
+  {% small_result_tag result %}
 {% endwith %}
