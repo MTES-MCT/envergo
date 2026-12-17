@@ -807,10 +807,10 @@ button#project-summary-hedge-input-open-btn {
 
 .guh-result {
   .fr-accordion__btn {
-    padding: 0.75rem 0;
+    padding: 0.875rem 1.125rem;
     font-weight: 700;
     font-size: 1.125rem;
-    line-height: 1.5rem;
+    line-height: 1.75rem;
     color: inherit;
 
     &::after {
@@ -827,7 +827,12 @@ button#project-summary-hedge-input-open-btn {
 
   section.regulation {
     margin: 0;
-    margin-bottom: 1px solid grey;
+
+    @media (width >= 48em) {
+      .fr-collapse {
+        padding-left: 1.5rem;
+      }
+    }
   }
 
   section.regulation + section.regulation {
