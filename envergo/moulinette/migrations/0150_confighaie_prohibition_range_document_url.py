@@ -15,8 +15,8 @@ class Migration(migrations.Migration):
             name="prohibition_range_document_url",
             field=models.URLField(
                 blank=True,
-                help_text="Affichée pour l’entretien de haies quand aucune période n’est renseignée.",
-                verbose_name="Carte des périodes d’interdiction",
+                help_text="Lien affiché quand aucune période par défaut n’est renseignée.",
+                verbose_name="URL carte des périodes d’interdiction",
             ),
         ),
     ]
