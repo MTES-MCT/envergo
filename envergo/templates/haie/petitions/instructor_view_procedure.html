@@ -49,7 +49,7 @@
 
         {% else %}
 
-          {% if petition_project.stage != "closed" %}
+          {% if petition_project.stage != "closed" and has_change_permission %}
             <b>Échéance pour cette étape :</b>
             <br />
             {% display_due_date petition_project.due_date %}

@@ -64,7 +64,9 @@
                     </div>
                     {% if project.stage != "closed" %}
                       <div class="due-date-wrapper">
-                        {% display_due_date project.due_date True %}
+                        {% if user|has_change_permission:project %}
+                          {% display_due_date project.due_date True %}
+                        {% endif %}
                         {% if project.decision != "unset" %}
                           {% decision_badge project.decision True %}
                         {% endif %}
