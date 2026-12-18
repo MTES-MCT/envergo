@@ -56,7 +56,7 @@
       {% if petition_project.decision != "unset" %}
         <div class="fr-ml-n1v">{% decision_badge petition_project.decision %}</div>
       {% endif %}
-      {% if petition_project.stage != "closed" %}
+      {% if petition_project.stage != "closed" and user|has_change_permission:petition_project %}
         <div class="fr-mt-2v">
           <div>
             <strong>Prochaine échéance :</strong>
