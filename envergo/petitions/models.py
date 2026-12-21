@@ -1184,7 +1184,7 @@ USER_TYPE = Choices(
 )
 
 
-class Simulation(models.Model):
+class Simulation(MoulinetteHaieUrlMixin, models.Model):
     """A single alternative set of simulation parameters for a given project."""
 
     project = models.ForeignKey(
@@ -1222,6 +1222,20 @@ class Simulation(models.Model):
                 name="single_initial_simulation",
             ),
         ]
+
+    @property
+    def moulinette_data(self):
+        """Return the simulation parameters stored in the moulinette url."""
+        return MoulinetteUrl(self.moulinette_url).params
+
+    @property
+    def department(self):
+        return self.project.department
+
+    @cached_property
+    def hedge_data(self):
+        """Return the hedges referenced by the moulinette url, or None if unknown."""
+        return HedgeData.objects.filter(pk=self.moulinette_data.get("haies")).first()
 
     def can_be_deleted(self):
         return not (self.is_initial or self.is_active)

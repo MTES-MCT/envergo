@@ -755,7 +755,7 @@ class PetitionProjectDetail(DetailView):
         context["demarche_numerique_date_depot"] = (
             self.object.demarche_numerique_date_depot
         )
-        context["plantation_url"] = self.get_plantation_url(moulinette)
+        context["plantation_url"] = self.get_plantation_url()
 
         current_url = self.request.build_absolute_uri()
         share_btn_url = update_qs(
@@ -790,17 +790,12 @@ class PetitionProjectDetail(DetailView):
 
         return context
 
-    def get_plantation_url(self, moulinette):
+    def get_plantation_url(self):
         plantation_url = reverse(
-            "input_hedges",
-            args=[
-                moulinette.department.department,
-                "read_only",
-                moulinette.data["haies"],
-            ],
+            "petition_project_hedges_read_only",
+            kwargs={"reference": self.object.reference},
         )
-        plantation_url = update_qs(plantation_url, {"source": "consultation"})
-        return plantation_url
+        return update_qs(plantation_url, {"source": "consultation"})
 
 
 class PetitionProjectAutoRedirection(View):
@@ -913,8 +908,7 @@ class PetitionProjectInstructorMixin(SingleObjectMixin):
         context["ds_url"] = self.object.get_demarche_numerique_instructor_url(
             self.object.config.demarche_numerique_config.demarche_numerique_number
         )
-        moulinette = self.object.get_moulinette()
-        context["plantation_url"] = self.get_plantation_url(moulinette)
+        context["plantation_url"] = self.get_plantation_url()
 
         # Send message if info from « Démarche numérique » is not in project details
         if not settings.DEMARCHE_NUMERIQUE["ENABLED"]:
@@ -926,17 +920,12 @@ class PetitionProjectInstructorMixin(SingleObjectMixin):
 
         return context
 
-    def get_plantation_url(self, moulinette):
+    def get_plantation_url(self):
         plantation_url = reverse(
-            "input_hedges",
-            args=[
-                moulinette.department.department,
-                "read_only",
-                moulinette.data["haies"],
-            ],
+            "petition_project_hedges_read_only",
+            kwargs={"reference": self.object.reference},
         )
-        plantation_url = update_qs(plantation_url, {"source": "instruction"})
-        return plantation_url
+        return update_qs(plantation_url, {"source": "instruction"})
 
 
 class BasePetitionProjectInstructorView(
@@ -1699,8 +1688,14 @@ class PetitionProjectInstructorAlternativeResultsView(PetitionProjectDetail):
     simulation_object = None
     template_name = "haie/petitions/instructor_view_alternative_display.html"
 
-    def get_plantation_url(self, moulinette):
-        plantation_url = super().get_plantation_url(moulinette)
+    def get_plantation_url(self):
+        plantation_url = reverse(
+            "petition_project_instructor_alternative_hedges",
+            kwargs={
+                "reference": self.object.reference,
+                "simulation_id": self.simulation_object.id,
+            },
+        )
         return update_qs(plantation_url, {"source": "instruction"})
 
     def get_simulation_object(self):
