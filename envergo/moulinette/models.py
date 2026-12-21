@@ -1459,6 +1459,17 @@ class ConfigHaie(ConfigBase):
         blank=True,
     )
 
+    def get_hedge_properties_forms(self):
+        """Return the unbound plantation and removal hedge properties forms."""
+        return (
+            import_string(self.hedge_to_plant_properties_form)(
+                single_procedure=self.single_procedure, prefix="plantation"
+            ),
+            import_string(self.hedge_to_remove_properties_form)(
+                single_procedure=self.single_procedure, prefix="removal"
+            ),
+        )
+
     class Meta(ConfigBase.Meta):
         verbose_name = "Config haie"
         verbose_name_plural = "Configs haie"

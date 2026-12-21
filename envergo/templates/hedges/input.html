@@ -335,7 +335,7 @@
       </dialog>
     </div>
 
-    <footer>
+    <footer v-if="mode !== 'public'">
       <button v-if="mode == 'read_only'"
               class="fr-btn fr-btn--secondary fr-ml-13w fr-btn--icon-left fr-icon-arrow-left-s-line"
               @click="cancel">Retour</button>
@@ -366,7 +366,7 @@
   <script defer src="{% static 'vue/dist/vue.global.prod.js' %}"></script>
   <script defer type="module" src="{% static 'hedge_input/app.js' %}"></script>
 
-  {% if mode != "read_only" %}
+  {% if mode == "removal" or mode == "plantation" %}
 
     <script>
       // This script runs while the page is parsed: neither event is dispatched yet.
