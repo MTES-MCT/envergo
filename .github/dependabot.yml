@@ -22,6 +22,15 @@ updates:
       # Broken CSS source maps, see package.json.
       - dependency-name: "dropzone"
         versions: ["6.3.1", "6.3.2", "6.3.3", "6.3.4", "6.3.5"]
+      - update-types: [ "version-update:semver-major" ]
+    groups:
+      npm-minor-updates:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   # Update python eggs
   - package-ecosystem: "pip"
@@ -35,3 +44,13 @@ updates:
       default-days: 7
       semver-major-days: 60
       semver-minor-days: 30
+    ignore:
+        - update-types: [ "version-update:semver-major" ]
+    groups:
+      python-minor-updates:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
