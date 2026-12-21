@@ -252,6 +252,25 @@ class EvalEnv(SelfDeclarationMixin, CriterionEvaluator):
         self._result_code, self._result = result
 
 
+class IcpeEInNatura2000(SelfDeclarationMixin, CriterionEvaluator):
+    choice_label = "Natura 2000 > ICPE E sur site N2000"
+    slug = "icpe_e_site_n2000"
+
+    def evaluate(self):
+        try:
+            evalenv = self.moulinette.eval_env
+            if evalenv.result == "cas_par_cas_icpe":
+                result = (RESULTS.soumis, RESULTS.soumis)
+            else:
+                result = (RESULTS.non_soumis, RESULTS.non_soumis)
+        except AttributeError:
+            # If evalenv regulation is not available,
+            # for example during unit tests
+            result = (RESULTS.non_disponible, RESULTS.non_disponible)
+
+        self._result_code, self._result = result
+
+
 AUTORISATION_URBA_CHOICES = (
     ("pa", "soumis à permis d'aménager (PA)"),
     ("pc", "soumis à permis de construire (PC)"),
