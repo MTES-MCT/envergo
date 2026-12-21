@@ -7,7 +7,7 @@ register = template.Library()
 
 
 @register.simple_tag
-def result_tag(result, result_tag_style: TagStyleEnum = None):
+def result_tag(result, result_tag_style: TagStyleEnum = None, more_classes=None):
     """Render a result badge, or nothing for a result without a label."""
     if result_tag_style is None:
         result_tag_style = TAG_STYLES_BY_RESULT[result]
@@ -21,13 +21,19 @@ def result_tag(result, result_tag_style: TagStyleEnum = None):
     badge_classes = "fr-badge fr-badge--no-icon result-badge"
     if result_tag_style.value:
         badge_classes = f"{badge_classes} {result_tag_style.value}"
-
+    if more_classes:
+        badge_classes = f"{badge_classes} {more_classes}"
     return format_html(
         '<span class="{}" data-result="{}">{}</span>',
         badge_classes,
         result,
         result_label,
     )
+
+
+@register.simple_tag
+def small_result_tag(*args, **kwargs):
+    return result_tag(*args, **kwargs, more_classes="fr-badge--sm")
 
 
 @register.simple_tag
