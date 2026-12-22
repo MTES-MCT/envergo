@@ -19,7 +19,7 @@ EVALUATORS = [
 def sage_iota_criterion(request, france_map):  # noqa
     ConfigAmenagementFactory(is_activated=True)
     setup_loi_sur_leau(france_map, include_optional=False)
-    regulation = RegulationFactory(regulation="sage", has_perimeters=True)
+    regulation = RegulationFactory(regulation="sage", has_perimeters=True, weight=2)
     perimeter = PerimeterFactory(
         name="Sage IOTA", activation_map=france_map, regulations=[regulation]
     )
