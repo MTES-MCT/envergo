@@ -370,7 +370,7 @@ def server_error(request, template_name=ERROR_500_TEMPLATE_NAME):
     return HttpResponseServerError(template.render(context))
 
 
-def rate_limited(request):
+def rate_limited(request, exception=None):
     """429 error handler."""
     context = {**multi_sites_context(request), **settings_context(request)}
     template = loader.get_template("429.html")

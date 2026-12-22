@@ -12,6 +12,7 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import DetailView
 from django.views.generic.edit import FormMixin, FormView
+from django_ratelimit.decorators import ratelimit
 
 from envergo.analytics.utils import update_url_with_matomo_params
 from envergo.decorators.csp import csp_override, csp_report_only_override
@@ -303,6 +304,15 @@ class SimulationHedges(DossierHedgesView):
 @method_decorator(csp_override(config={}), name="get")
 @method_decorator(csp_report_only_override(config={}), name="get")
 @method_decorator(xframe_options_sameorigin, name="dispatch")
+@method_decorator(
+    ratelimit(
+        key="ip",
+        rate="60/m",
+        method=ratelimit.ALL,
+        block=True,
+    ),
+    name="dispatch",
+)
 class PublicDossierHedgesView(DossierHedgeMapMixin, DetailView):
     """Display a public read-only map of a dossier's hedges.
 
