@@ -9,8 +9,12 @@ from django.urls import reverse
 from envergo.contrib.sites.tests.factories import SiteFactory
 from envergo.hedges.models import HedgeData
 from envergo.hedges.tests.factories import HedgeDataFactory, HedgeFactory
+from envergo.moulinette.models import ConfigHaie
 from envergo.moulinette.tests.factories import DCConfigHaieFactory
-from envergo.petitions.tests.factories import PetitionProjectFactory
+from envergo.moulinette.utils import MoulinetteUrl
+from envergo.petitions.models import DOSSIER_STATES, UNSUBMITTED_DOSSIER_STATES
+from envergo.petitions.tests.factories import PetitionProjectFactory, SimulationFactory
+from envergo.utils.urls import remove_from_qs
 
 pytestmark = [pytest.mark.django_db, pytest.mark.haie]
 
@@ -49,18 +53,6 @@ def test_hedge_input_with_config_should_have_set_hedge_properties_form(client):
     removal_form = res.context["hedge_to_remove_data_form"]
     assert "connexion_boisement" not in removal_form.fields
     assert "essences_non_bocageres" in removal_form.fields
-
-
-def test_hedge_input_conditions_url(client):
-    """Test url to get condition."""
-    DCConfigHaieFactory(
-        hedge_to_plant_properties_form="envergo.hedges.forms.HedgeToPlantPropertiesAisneForm",
-        hedge_to_remove_properties_form="envergo.hedges.forms.HedgeToRemovePropertiesCalvadosForm",
-    )
-    project = PetitionProjectFactory()
-    url = reverse("input_hedges", args=["44", "read_only", project.hedge_data.id])
-    res = client.get(url)
-    assert "Conditions à respecter pour la plantation" in res.content.decode()
 
 
 def test_hedge_input_uses_config_matching_simulation_date(client):
@@ -116,29 +108,203 @@ def test_get_conditions_url_plantation_mode_returns_url_with_params(client):
     assert "motif=autre" in conditions_url
 
 
-def test_get_conditions_url_read_only_with_petition_project(client):
-    project = PetitionProjectFactory()
-    url = reverse("input_hedges", args=["44", "read_only", project.hedge_data.id])
-    res = client.get(url)
-    assert res.status_code == 200
-    conditions_url = res.context["hedge_conditions_url"]
-    assert conditions_url.startswith(reverse("hedge_conditions") + "?")
-    assert "department=44" in conditions_url
-
-
-def test_get_conditions_url_read_only_without_petition_project(client):
-    hedge_data = HedgeDataFactory()
-    url = reverse("input_hedges", args=["44", "read_only", hedge_data.id])
-    res = client.get(url)
-    assert res.status_code == 200
-    assert res.context["hedge_conditions_url"] == ""
-
-
-def test_get_conditions_url_read_only_without_hedge_data(client):
+def test_hedge_input_unknown_mode_is_not_found(client):
     url = reverse("input_hedges", args=["44", "read_only"])
     res = client.get(url)
-    assert res.status_code == 200
-    assert res.context["hedge_conditions_url"] == ""
+    assert res.status_code == 404
+
+
+class TestDossierHedgesReadOnly:
+    def test_displays_dossier_hedges_with_plantation_conditions(self, client):
+        DCConfigHaieFactory()
+        project = PetitionProjectFactory()
+        url = reverse(
+            "petition_project_hedges_read_only",
+            kwargs={"reference": project.reference},
+        )
+
+        res = client.get(url, {"source": "consultation"})
+
+        assert res.status_code == 200
+        assert res.context["mode"] == "read_only"
+        assert res.context["department_centroid"].keys() == {"lat", "lng"}
+        assert res.context["hedge_data"] == project.hedge_data.data
+        assert "Conditions à respecter pour la plantation" in res.content.decode()
+        conditions_url = res.context["hedge_conditions_url"]
+        assert conditions_url.startswith(reverse("hedge_conditions") + "?")
+        assert "department=44" in conditions_url
+
+    def test_uses_dossier_config_hedge_properties_forms(self, client):
+        DCConfigHaieFactory(
+            hedge_to_plant_properties_form="envergo.hedges.forms.HedgeToPlantPropertiesAisneForm",
+            hedge_to_remove_properties_form="envergo.hedges.forms.HedgeToRemovePropertiesCalvadosForm",
+        )
+        project = PetitionProjectFactory()
+        url = reverse(
+            "petition_project_hedges_read_only",
+            kwargs={"reference": project.reference},
+        )
+
+        res = client.get(url)
+
+        assert "connexion_boisement" in res.context["hedge_to_plant_data_form"].fields
+        assert (
+            "essences_non_bocageres" in res.context["hedge_to_remove_data_form"].fields
+        )
+
+    def test_unknown_reference_is_not_found(self, client):
+        url = reverse(
+            "petition_project_hedges_read_only", kwargs={"reference": "UNKNOWN"}
+        )
+        res = client.get(url)
+        assert res.status_code == 404
+
+    def test_dossier_without_config_is_not_found(self, client):
+        project = PetitionProjectFactory()
+        url = reverse(
+            "petition_project_hedges_read_only",
+            kwargs={"reference": project.reference},
+        )
+        res = client.get(url)
+        assert res.status_code == 404
+
+
+class TestSimulationHedgesReadOnly:
+    @pytest.fixture
+    def simulation(self):
+        DCConfigHaieFactory()
+        project = PetitionProjectFactory()
+        hedge_data = HedgeDataFactory(data=[HedgeFactory(length=42).toDict()])
+        moulinette_url = project.moulinette_url.replace(
+            str(project.hedge_data.pk), str(hedge_data.pk)
+        )
+        return SimulationFactory(project=project, moulinette_url=moulinette_url)
+
+    def url(self, simulation):
+        return reverse(
+            "petition_project_instructor_alternative_hedges",
+            kwargs={
+                "reference": simulation.project.reference,
+                "simulation_id": simulation.id,
+            },
+        )
+
+    def test_displays_simulation_hedges(self, client, haie_coordinator_44, simulation):
+        client.force_login(haie_coordinator_44)
+
+        res = client.get(self.url(simulation), {"source": "instruction"})
+
+        assert res.status_code == 200
+        assert res.context["mode"] == "read_only"
+        assert res.context["department_centroid"].keys() == {"lat", "lng"}
+        simulation_hedge_data = HedgeData.objects.get(
+            pk=MoulinetteUrl(simulation.moulinette_url)["haies"]
+        )
+        assert res.context["hedge_data"] == simulation_hedge_data.data
+        assert res.context["hedge_data"] != simulation.project.hedge_data.data
+        assert str(simulation_hedge_data.pk) in res.context["hedge_conditions_url"]
+
+    def test_user_without_view_permission_is_denied(
+        self, client, haie_user, simulation
+    ):
+        client.force_login(haie_user)
+        res = client.get(self.url(simulation))
+        assert res.status_code == 403
+
+    def test_simulation_without_config_is_not_found(
+        self, client, haie_coordinator_44, simulation
+    ):
+        ConfigHaie.objects.all().delete()
+        client.force_login(haie_coordinator_44)
+        res = client.get(self.url(simulation))
+        assert res.status_code == 404
+
+    def test_simulation_without_hedges_is_not_found(
+        self, client, haie_coordinator_44, simulation
+    ):
+        simulation.moulinette_url = remove_from_qs(simulation.moulinette_url, "haies")
+        simulation.save()
+        client.force_login(haie_coordinator_44)
+        res = client.get(self.url(simulation))
+        assert res.status_code == 404
+
+    def test_simulation_of_another_dossier_is_not_found(
+        self, client, haie_coordinator_44, simulation
+    ):
+        client.force_login(haie_coordinator_44)
+        other_simulation = SimulationFactory(
+            project=PetitionProjectFactory(reference="OTHER")
+        )
+        url = reverse(
+            "petition_project_instructor_alternative_hedges",
+            kwargs={
+                "reference": simulation.project.reference,
+                "simulation_id": other_simulation.id,
+            },
+        )
+        res = client.get(url)
+        assert res.status_code == 404
+
+
+class TestDossierHedgesPublic:
+    def test_displays_submitted_dossier_hedges(self, client):
+        DCConfigHaieFactory()
+        project = PetitionProjectFactory(
+            demarche_numerique_state=DOSSIER_STATES.accepte
+        )
+        url = reverse(
+            "dossier_hedges_public",
+            args=[project.demarche_numerique_dossier_number],
+        )
+
+        res = client.get(url)
+
+        assert res.status_code == 200
+        assert res.context["mode"] == "public"
+        assert res.context["department_centroid"].keys() == {"lat", "lng"}
+        assert res.context["hedge_data"] == project.hedge_data.data
+        assert "hedge_conditions_url" not in res.context
+
+    def test_dossier_number_with_dash_is_accepted(self, client):
+        DCConfigHaieFactory()
+        project = PetitionProjectFactory(
+            demarche_numerique_dossier_number=21059675,
+            demarche_numerique_state=DOSSIER_STATES.accepte,
+        )
+
+        res = client.get("/haies/2105-9675/")
+
+        assert res.status_code == 200
+        assert res.context["petition_project"] == project
+
+    def test_unknown_dossier_number(self, client):
+
+        res = client.get("/haies/2105-9675F/")
+
+        assert res.status_code == 404
+
+    @pytest.mark.parametrize("state", UNSUBMITTED_DOSSIER_STATES)
+    def test_unsubmitted_dossier_is_not_found(self, client, state):
+        DCConfigHaieFactory()
+        project = PetitionProjectFactory(demarche_numerique_state=state)
+        url = reverse(
+            "dossier_hedges_public",
+            args=[project.demarche_numerique_dossier_number],
+        )
+        res = client.get(url)
+        assert res.status_code == 404
+
+    def test_post_is_not_allowed(self, client):
+        DCConfigHaieFactory()
+        project = PetitionProjectFactory(
+            demarche_numerique_state=DOSSIER_STATES.accepte
+        )
+        url = reverse(
+            "dossier_hedges_public",
+            args=[project.demarche_numerique_dossier_number],
+        )
+        res = client.post(url, data="[]", content_type="application/json")
+        assert res.status_code == 405
 
 
 def test_hedge_input_post_creates_a_new_snapshot(client):

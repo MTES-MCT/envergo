@@ -8,6 +8,7 @@ const TO_REMOVE = 'TO_REMOVE';
 const PLANTATION_MODE = 'plantation';
 const REMOVAL_MODE = 'removal';
 const READ_ONLY_MODE = 'read_only';
+const PUBLIC_MODE = 'public';
 
 // Those styles are overidden by the CSS file
 const styles = {
@@ -23,6 +24,8 @@ const styles = {
 const fitBoundsOptions = { padding: [10, 10] };
 
 const mode = document.getElementById('app').dataset.mode;
+// Hedges are only displayed, not edited
+const isReadOnly = mode === READ_ONLY_MODE || mode === PUBLIC_MODE;
 const minimumLengthToPlant = parseFloat(document.getElementById('app').dataset.minimumLengthToPlant);
 const conditionsUrl = document.getElementById('app').dataset.conditionsUrl;
 const date = document.getElementById('app').dataset.date;
@@ -56,7 +59,7 @@ const hedgeDefaults = {
   [REMOVAL_MODE]: JSON.parse(document.getElementById(`${REMOVAL_MODE}-hedge-defaults`).textContent),
 };
 
-const isDialogReadonly = (dialogMode) => mode === READ_ONLY_MODE || dialogMode !== mode;
+const isDialogReadonly = (dialogMode) => isReadOnly || dialogMode !== mode;
 
 // Save the dialog form data into the hedge object
 const saveHedgeData = (dialogMode) => {
@@ -142,7 +145,7 @@ class Hedge {
     this.additionalData = additionalData;
 
     this.updateProperties();
-    if (mode !== READ_ONLY_MODE) {
+    if (!isReadOnly) {
       this.polyline.on('editable:vertex:new', this.updateProperties.bind(this));
       this.polyline.on('editable:vertex:deleted', this.updateProperties.bind(this));
       this.polyline.on('editable:vertex:dragend', this.updateProperties.bind(this));
@@ -398,7 +401,7 @@ createApp({
       TO_REMOVE: new HedgeList(TO_REMOVE),
     };
 
-    const helpBubble = mode !== READ_ONLY_MODE ? ref("initialHelp") : ref(null);
+    const helpBubble = !isReadOnly ? ref("initialHelp") : ref(null);
     const hedgeBeingDrawn = ref(null);
     const isPointerOverMap = ref(false);
 
@@ -537,7 +540,7 @@ createApp({
     // We confirm with a modal if some hedges have been drawn
     const cancel = (event) => {
       const totalHedges = hedges[TO_PLANT].count + hedges[TO_REMOVE].count;
-      if (totalHedges > 0 && mode !== READ_ONLY_MODE) {
+      if (totalHedges > 0 && !isReadOnly) {
         const dialog = document.getElementById("cancel-modal");
         const confirmCancel = document.getElementById("btn-quit-without-saving");
         const dismissCancel = document.getElementById("btn-back-to-map");
@@ -814,8 +817,12 @@ createApp({
         }
       });
 
-      history.pushState({ modalOpen: true }, "", "#open-modal");
-      window.addEventListener("popstate", cancel);
+      // When embedded in an iframe, the browser back button closes the map
+      // instead of leaving the parent page.
+      if (window.parent !== window) {
+        history.pushState({ modalOpen: true }, "", "#open-modal");
+        window.addEventListener("popstate", cancel);
+      }
 
       // Here, we want to restore existing hedges
       // If there are any, set view to see them all

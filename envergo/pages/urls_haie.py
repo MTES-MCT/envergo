@@ -1,12 +1,16 @@
 from django.conf import settings
 from django.contrib.sitemaps.views import sitemap
-from django.urls import path
+from django.urls import path, register_converter
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import RedirectView, TemplateView
 
+from envergo.hedges.views import PublicDossierHedgesView
 from envergo.moulinette.views import ConfigHaieListView, ConfigHaieSettingsView
 from envergo.pages.models import HaieSitemap
 from envergo.pages.views import ContactHaieView, HomeHaieView, Outlinks
+from envergo.petitions.converters import DossierNumberConverter
+
+register_converter(DossierNumberConverter, "dossier_number")
 
 sitemaps = {"static_pages": HaieSitemap}
 
@@ -66,5 +70,16 @@ urlpatterns = [
         "parametrage/<str:department>/<str:date_slug>/",
         ConfigHaieSettingsView.as_view(),
         name="confighaie_detail",
+    ),
+    path(
+        "haies/<dossier_number:demarche_numerique_dossier_number>/",
+        PublicDossierHedgesView.as_view(),
+        name="dossier_hedges_public",
+    ),
+    # This is a "fake" url, only for matomo tracking
+    path(
+        "haies/+numero_dossier+/",
+        RedirectView.as_view(pattern_name="home"),
+        name="dossier_hedges_public_matomo",
     ),
 ]
