@@ -651,10 +651,10 @@ class EquipementSportif(SelfDeclarationMixin, CriterionEvaluator):
         ("gte_1000", "loisir"): "cas_par_cas",
         ("gte_1000", "culture"): "cas_par_cas",
         # for these equipment types, result is cas_par_cas regardless of capacity:
-        ("lt_1000", "golf_grand"): "cas_par_cas_cas_par_cas_attraction_piste_golf",
-        ("lt_1000", "parc_attraction"): "cas_par_cas_cas_par_cas_attraction_piste_golf",
-        ("lt_1000", "piste"): "cas_par_cas_cas_par_cas_attraction_piste_golf",
-        ("gte_1000", "golf_grand"): "cas_par_cas_cas_par_cas_attraction_piste_golf",
+        ("lt_1000", "golf_grand"): "cas_par_cas_attraction_piste_golf",
+        ("lt_1000", "parc_attraction"): "cas_par_cas_attraction_piste_golf",
+        ("lt_1000", "piste"): "cas_par_cas_attraction_piste_golf",
+        ("gte_1000", "golf_grand"): "cas_par_cas_attraction_piste_golf",
         (
             "gte_1000",
             "parc_attraction",
