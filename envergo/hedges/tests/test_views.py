@@ -265,6 +265,24 @@ class TestDossierHedgesPublic:
         assert res.context["hedge_data"] == project.hedge_data.data
         assert "hedge_conditions_url" not in res.context
 
+    def test_dossier_number_with_dash_is_accepted(self, client):
+        DCConfigHaieFactory()
+        project = PetitionProjectFactory(
+            demarche_numerique_dossier_number=21059675,
+            demarche_numerique_state=DOSSIER_STATES.accepte,
+        )
+
+        res = client.get("/haies/2105-9675/")
+
+        assert res.status_code == 200
+        assert res.context["petition_project"] == project
+
+    def test_unknown_dossier_number(self, client):
+
+        res = client.get("/haies/2105-9675F/")
+
+        assert res.status_code == 404
+
     @pytest.mark.parametrize("state", UNSUBMITTED_DOSSIER_STATES)
     def test_unsubmitted_dossier_is_not_found(self, client, state):
         DCConfigHaieFactory()
