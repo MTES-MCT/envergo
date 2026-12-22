@@ -1499,6 +1499,19 @@ class TestAttestationNonOpposition:
         assert "présenté par LAMARR Hedy" in html
         assert "Le Préfet du département Loire-Atlantique (44)" in html
 
+    def test_attestation_links_to_the_public_hedges_map(self, settings):
+        """The hedges are located on the public map of the dossier."""
+        settings.ENVERGO_HAIE_DOMAIN = "haie.example.org"
+        project = self.make_project()
+
+        html = self.render(project)
+
+        url = (
+            "https://haie.example.org/haies/"
+            f"{project.demarche_numerique_dossier_number}/"
+        )
+        assert f'<a href="{url}">{url}</a>' in html
+
     def test_attestation_names_the_commune_declared_in_the_dossier(self):
         """The commune comes from the dossier field the département configured."""
         project = self.make_project(

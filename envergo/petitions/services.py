@@ -452,6 +452,14 @@ def attestation_non_opposition_html(petition_project, agreement_date):
         )
         work_start_date = first_allowed_work_date or agreement_date
 
+    base_url = get_base_url(settings.ENVERGO_HAIE_DOMAIN)
+    hedges_public_path = reverse(
+        "dossier_hedges_public",
+        args=[petition_project.demarche_numerique_dossier_number],
+        urlconf="config.urls_haie",
+    )
+    hedges_public_url = f"{base_url}{hedges_public_path}"
+
     return render_to_string(
         "haie/petitions/attestation_non_opposition.html",
         context={
@@ -465,6 +473,7 @@ def attestation_non_opposition_html(petition_project, agreement_date):
             "hedge_types": petition_project.hedge_types,
             "prohibition_period": prohibition_period,
             "signed_on": agreement_date,
+            "hedges_public_url": hedges_public_url,
         },
     )
 
