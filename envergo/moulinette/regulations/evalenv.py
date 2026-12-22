@@ -591,15 +591,21 @@ class Camping(SelfDeclarationMixin, CriterionEvaluator):
         return nb_emplacements
 
 
-TYPE_EQUIPEMENT_CHOICES = (
-    ("sport", "Équipement sportif"),
-    ("loisir", "Parc de loisirs"),
-    ("culture", "Équipement culturel"),
-    (
-        "autre",
-        "Aucun de ces types",
-    ),
-)
+class TypeEquipementChoices(EnrichedChoices):
+    sport = {
+        "label": "Équipement sportif",
+        "help_text": "Y compris terrain de golf de moins de 4 ha",
+    }
+    loisir = "Parc de loisirs"
+    culture = "Équipement culturel"
+    golf_grand = "Terrain de golf et aménagements associés de 4 ha ou plus"
+    parc_attraction = "Parc d’attractions à thème ou attraction fixe"
+    piste = "Piste permanente pour véhicules motorisés (courses, essais, loisirs)"
+    autre = {
+        "label": "Aucun de ces types",
+        "display_value": "Ni parc de loisirs, ni équipement sportif ou culturel",
+    }
+
 
 CAPACITE_ACCUEIL_CHOICES = (
     ("lt_1000", "0 à 999 personnes"),
@@ -620,12 +626,7 @@ class EquipementSportifForm(OptionalFormMixin, forms.Form):
         label="Type d'équipement",
         required=True,
         widget=forms.RadioSelect,
-        choices=TYPE_EQUIPEMENT_CHOICES,
-        get_display_value=lambda value: (
-            "Ni parc de loisirs, ni équipement sportif ou culturel"
-            if value == "autre"
-            else dict(TYPE_EQUIPEMENT_CHOICES).get(value, value)
-        ),
+        choices=TypeEquipementChoices,
     )
     capacite_accueil = forms.ChoiceField(
         label="Capacité d'accueil",
@@ -640,14 +641,23 @@ class EquipementSportif(SelfDeclarationMixin, CriterionEvaluator):
     slug = "sport_loisir_culture"
     form_class = EquipementSportifForm
     CODE_MATRIX = {
+        # "autre" is always non_soumis
         ("lt_1000", "autre"): "non_soumis",
         ("gte_1000", "autre"): "non_soumis",
+        # for these equipments, result is cas_par_cas if capacity >= 1000:
         ("lt_1000", "sport"): "non_soumis_lt1000",
         ("lt_1000", "loisir"): "non_soumis_lt1000",
         ("lt_1000", "culture"): "non_soumis_lt1000",
         ("gte_1000", "sport"): "cas_par_cas",
         ("gte_1000", "loisir"): "cas_par_cas",
         ("gte_1000", "culture"): "cas_par_cas",
+        # for these equipment types, result is cas_par_cas regardless of capacity:
+        ("lt_1000", "golf_grand"): "cas_par_cas",
+        ("lt_1000", "parc_attraction"): "cas_par_cas",
+        ("lt_1000", "piste"): "cas_par_cas",
+        ("gte_1000", "golf_grand"): "cas_par_cas",
+        ("gte_1000", "parc_attraction"): "cas_par_cas",
+        ("gte_1000", "piste"): "cas_par_cas",
     }
     RESULT_MATRIX = {
         "non_soumis_lt1000": "non_soumis",
