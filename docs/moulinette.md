@@ -128,7 +128,9 @@ Concrètement, chaque évaluateur expose un attribut `self.catalog`, qui est un
 Un périmètre est une entité administrative distincte délimitée par une zone
 géographique distincte.
 
-Exemple de périmètre :SAGE Bas Léon
+Exemple de périmètre : SAGE Bas Léon
+
+(SAGE = schéma d’aménagement et de gestion de l’eau)
 
 Un périmètre concerne une réglementation, est associé à une carte et permet
 d'indiquer des informations de contact distinctes.
@@ -136,8 +138,16 @@ d'indiquer des informations de contact distinctes.
 Certaines réglementations fonctionnent par périmètres, d'autres non.
 
 Si la réglementation fonctionne par périmètre (e.g SAGE), alors elle n'est évaluée
-que dans le cas ou le projet se trouve au sein d'un périmètre donné.
+que dans le cas où le projet se trouve au sein d'un périmètre donné.
 
+Un périmètre peut avoir une _distance d’activation_, pour permettre d’activer certains
+critères sur des projets « proches ».
+
+Par exemple on pourra afficher au porteur de projet : Votre projet est soumis à Natura 2000
+car il est situé à proximité de l’un des sites Natura 2000 de la Gironde.
+
+On ne retrouve pas cette notion de distance d'activation
+sur une simple carte.
 
 ### Config
 
