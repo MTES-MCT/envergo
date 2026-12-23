@@ -3,7 +3,7 @@
 Le simulateur (affectueusement dénommé en interne « la Moulinette ») est un
 composant essentiel d'Envergo.
 
-Cette page en dresse une rapide présentation technique. Elle est a destination des
+Cette page en dresse une rapide présentation technique. Elle est à destination des
 personnes qui veulent acquérir une compréhension technique de son fonctionnement.
 
 
@@ -128,7 +128,9 @@ Concrètement, chaque évaluateur expose un attribut `self.catalog`, qui est un
 Un périmètre est une entité administrative distincte délimitée par une zone
 géographique distincte.
 
-Exemple de périmètre : SAGE Bas Léon
+Exemple de périmètre : SAGE Bas Léon
+
+(SAGE = schéma d’aménagement et de gestion de l’eau)
 
 Un périmètre concerne une réglementation, est associé à une carte et permet
 d'indiquer des informations de contact distinctes.
@@ -136,8 +138,16 @@ d'indiquer des informations de contact distinctes.
 Certaines réglementations fonctionnent par périmètres, d'autres non.
 
 Si la réglementation fonctionne par périmètre (e.g SAGE), alors elle n'est évaluée
-que dans le cas ou le projet se trouve au sein d'un périmètre donné.
+que dans le cas où le projet se trouve au sein d'un périmètre donné.
 
+Un périmètre peut avoir une _distance d’activation_, pour permettre d’activer certains
+critères sur des projets « proches ».
+
+Par exemple on pourra afficher au porteur de projet : Votre projet est soumis à Natura 2000
+car il est situé à proximité de l’un des sites Natura 2000 de la Gironde.
+
+On ne retrouve pas cette notion de distance d'activation
+sur une simple carte.
 
 ### Config
 
@@ -201,15 +211,15 @@ Les évaluateurs fonctionnent de la façon suivante :
  - conversion en code d'affichage de résultat, e.g `action_requise` ;
 
 
-## Résultat d'évaluation
+## Résultat d'évaluation
 
 On obtient le résultat d'une réglementation en appliquant une règle de priorité
 aux résultats des critères qui la composent.
 
-Par exemple, si une règlementation à un critère « soumis » et deux critères
+Par exemple, si une règlementation a un critère « soumis » et deux critères
 « action requise », le résultat sera « soumis ».
 
-Si une réglementation à un critère « action requise » et un critère « non soumis »,
+Si une réglementation a un critère « action requise » et un critère « non soumis »,
 le résultat sera « action requise ».
 
 Etc.
@@ -220,7 +230,7 @@ Etc.
 Chaque combinaison de critère / code de résultat unique doit être associée à un
 template qui sera utilisé lors de l'affichage.
 
-Exemple : https://github.com/MTES-MCT/envergo/blob/2c92d89bc56f2af29f9a6fe3f6e2d10d3e326165/envergo/templates/moulinette/loi_sur_leau/zone_humide_action_requise_proche.html
+Exemple : https://github.com/MTES-MCT/envergo/blob/2c92d89bc56f2af29f9a6fe3f6e2d10d3e326165/envergo/templates/moulinette/loi_sur_leau/zone_humide_action_requise_proche.html
 
 
 ## Cartes
@@ -230,7 +240,7 @@ Chaque critère peut définir une méthode `_get_map` qui retourne un objet `Map
 https://github.com/MTES-MCT/envergo/blob/2c92d89bc56f2af29f9a6fe3f6e2d10d3e326165/envergo/moulinette/regulations/__init__.py#L98
 
 Note : il s'agit d'une classe différente des cartes utilisées pour stocker les
-données géographique.
+données géographiques.
 
 `Map` est une classe qui contient quelques données qui seront converties en
 json, injectées dans le template, et passées à un script de configuration Leaflet.

@@ -234,7 +234,9 @@ class EvalEnv(SelfDeclarationMixin, CriterionEvaluator):
     def evaluate(self):
         try:
             evalenv = self.moulinette.eval_env
-            if evalenv.is_cas_par_cas:
+            if evalenv.result == "cas_par_cas_icpe":
+                result = (RESULTS.non_soumis, RESULTS.non_soumis)
+            elif evalenv.is_cas_par_cas:
                 result = ("soumis_cas_par_cas", RESULTS.soumis)
             elif evalenv.result == RESULTS.systematique:
                 result = ("soumis_systematique", RESULTS.soumis)
@@ -245,6 +247,25 @@ class EvalEnv(SelfDeclarationMixin, CriterionEvaluator):
         except AttributeError:
             # If there is no Loi sur l'eau regulation
             # for example, during unit tests
+            result = (RESULTS.non_disponible, RESULTS.non_disponible)
+
+        self._result_code, self._result = result
+
+
+class IcpeEInNatura2000(SelfDeclarationMixin, CriterionEvaluator):
+    choice_label = "Natura 2000 > ICPE E sur site N2000"
+    slug = "icpe_e_site_n2000"
+
+    def evaluate(self):
+        try:
+            evalenv = self.moulinette.eval_env
+            if evalenv.result == "cas_par_cas_icpe":
+                result = (RESULTS.soumis, RESULTS.soumis)
+            else:
+                result = (RESULTS.non_soumis, RESULTS.non_soumis)
+        except AttributeError:
+            # If evalenv regulation is not available,
+            # for example during unit tests
             result = (RESULTS.non_disponible, RESULTS.non_disponible)
 
         self._result_code, self._result = result
