@@ -149,7 +149,7 @@ django==5.2.20
     #   django-stubs
     #   django-stubs-ext
     #   django-weasyprint
-django-allauth==65.23.0
+django-allauth==65.23.1
     # via -r base.txt
 django-anymail[sendinblue]==15.3
     # via -r base.txt
@@ -179,7 +179,7 @@ django-localflavor==5.1
     # via -r base.txt
 django-model-utils==5.0.0
     # via -r base.txt
-django-otp[qrcode]==1.7.5
+django-otp[qrcode]==1.7.6
     # via -r base.txt
 django-phonenumber-field[phonenumbers]==9.0.0
     # via -r base.txt
@@ -189,7 +189,7 @@ django-redis==7.0.0
     # via -r base.txt
 django-storages[boto3]==1.14.6
     # via -r base.txt
-django-stubs==6.1.2
+django-stubs==6.1.3
     # via -r local.in
 django-stubs-ext==6.1.2
     # via django-stubs
@@ -197,7 +197,7 @@ django-weasyprint==2.6.0
     # via -r base.txt
 djhtml==3.0.11
     # via -r local.in
-djlint==1.54.3
+djlint==1.54.9
     # via -r local.in
 dnspython==2.9.2
     # via
@@ -355,9 +355,9 @@ propcache==0.5.4
     #   yarl
 psutil==7.2.2
     # via ipython
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.10
     # via -r base.txt
-psycopg-binary==3.3.9
+psycopg-binary==3.3.10
     # via
     #   -r base.txt
     #   psycopg
@@ -419,7 +419,7 @@ python-discovery==1.9.9
     # via virtualenv
 python-magic==0.4.27
     # via -r base.txt
-python-slugify==9.2.0
+python-slugify==9.2.1
     # via -r base.txt
 python-stdnum==2.2
     # via
@@ -441,7 +441,7 @@ rcssmin==1.3.0
     # via
     #   -r base.txt
     #   django-compressor
-redis==8.2.0
+redis==8.2.1
     # via
     #   -r base.txt
     #   django-health-check
@@ -499,7 +499,7 @@ tinyhtml5==2.1.0
     #   weasyprint
 tomlkit==0.15.3
     # via pylint
-tqdm==4.70.1
+tqdm==4.70.2
     # via -r base.txt
 traitlets==5.16.1
     # via
@@ -522,7 +522,7 @@ tzlocal==5.4.5
     # via
     #   -r base.txt
     #   celery
-urllib3==2.8.0
+urllib3==2.8.1
     # via
     #   -r base.txt
     #   botocore
