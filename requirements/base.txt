@@ -88,7 +88,7 @@ django==5.2.20
     #   django-redis
     #   django-storages
     #   django-weasyprint
-django-allauth==65.23.0
+django-allauth==65.23.1
     # via -r base.in
 django-anymail[sendinblue]==15.3
     # via -r base.in
@@ -110,7 +110,7 @@ django-localflavor==5.1
     # via -r base.in
 django-model-utils==5.0.0
     # via -r base.in
-django-otp[qrcode]==1.7.5
+django-otp[qrcode]==1.7.6
     # via -r base.in
 django-phonenumber-field[phonenumbers]==9.0.0
     # via -r base.in
@@ -170,9 +170,9 @@ prompt-toolkit==3.0.53
     # via click-repl
 propcache==0.5.4
     # via yarl
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.10
     # via -r base.in
-psycopg-binary==3.3.9
+psycopg-binary==3.3.10
     # via psycopg
 pycparser==3.12
     # via cffi
@@ -192,7 +192,7 @@ python-dateutil==2.9.0.post0
     #   celery
 python-magic==0.4.27
     # via -r base.in
-python-slugify==9.2.0
+python-slugify==9.2.1
     # via -r base.in
 python-stdnum==2.2
     # via django-localflavor
@@ -204,7 +204,7 @@ rcssmin==1.3.0
     # via
     #   -r base.in
     #   django-compressor
-redis==8.2.0
+redis==8.2.1
     # via
     #   -r base.in
     #   django-health-check
@@ -237,7 +237,7 @@ tinycss2==1.5.1
     #   weasyprint
 tinyhtml5==2.1.0
     # via weasyprint
-tqdm==4.70.1
+tqdm==4.70.2
     # via -r base.in
 typing-extensions==4.16.0
     # via
@@ -247,7 +247,7 @@ typing-extensions==4.16.0
     #   psycopg
 tzlocal==5.4.5
     # via celery
-urllib3==2.8.0
+urllib3==2.8.1
     # via
     #   -r base.in
     #   botocore
