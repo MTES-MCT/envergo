@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 from django.contrib.gis.db.models.functions import Centroid
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, JsonResponse
+from django.http import Http404, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -94,7 +94,7 @@ class HedgeInput(MoulinetteMixin, PetitionProjectContextMixin, FormMixin, Detail
         """Return the url computing the plantation conditions."""
         if mode != "plantation":
             return ""
-        return f'{reverse("hedge_conditions")}?{self.request.GET.urlencode()}'
+        return reverse("hedge_conditions", query=self.request.GET)
 
     def get_matomo_custom_url(self, mode):
         """Return the matomo custom url of the mode."""
@@ -276,8 +276,8 @@ class DossierHedgesView(DossierHedgeMapMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        query = urlparse(self.get_hedge_source().moulinette_url).query
-        context["hedge_conditions_url"] = f'{reverse("hedge_conditions")}?{query}'
+        query = QueryDict(urlparse(self.get_hedge_source().moulinette_url).query)
+        context["hedge_conditions_url"] = reverse("hedge_conditions", query=query)
         return context
 
 
