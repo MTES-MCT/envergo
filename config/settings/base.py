@@ -158,6 +158,7 @@ MIDDLEWARE = [
     "envergo.analytics.middleware.SetVisitorIdCookie",
     "envergo.analytics.middleware.HandleMtmValues",
     "envergo.petitions.middleware.HandleInvitationTokenMiddleware",
+    "django_ratelimit.middleware.RatelimitMiddleware",
 ]
 
 # STATIC
@@ -586,6 +587,7 @@ SECURE_CSP_REPORT_ONLY = {}
 
 RATELIMIT_HARD_RATE = "100/m"
 RATELIMIT_SOFT_RATE = "5000/m"
+RATELIMIT_VIEW = "envergo.pages.views.rate_limited"
 
 INVITATION_TOKEN_COOKIE_NAME = "invitation_token"
 

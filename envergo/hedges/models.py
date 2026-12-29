@@ -4,6 +4,7 @@ import operator
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass
+from enum import StrEnum
 from functools import cached_property, reduce
 from textwrap import dedent
 from typing import Self
@@ -39,6 +40,14 @@ from envergo.utils.fields import EnrichedChoices
 
 TO_PLANT = "TO_PLANT"
 TO_REMOVE = "TO_REMOVE"
+
+
+class HedgesMapMode(StrEnum):
+    """Hedges map views display mode"""
+
+    REMOVAL = "removal"
+    PLANTATION = "plantation"
+    READ_ONLY = "read_only"
 
 
 class HedgeTypeBase(models.TextChoices):

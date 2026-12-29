@@ -1,6 +1,7 @@
 from django.urls import include, path
 from django.views.generic import RedirectView
 
+from envergo.hedges.views import DossierHedgesView, SimulationHedges
 from envergo.petitions.views import (
     PetitionProjectAcceptInvitation,
     PetitionProjectAutoRedirection,
@@ -74,6 +75,11 @@ instruction_urlpatterns = [
         name="petition_project_instructor_alternative_display",
     ),
     path(
+        "alternatives/<int:simulation_id>/haies/",
+        SimulationHedges.as_view(),
+        name="petition_project_instructor_alternative_hedges",
+    ),
+    path(
         "alternatives/<int:simulation_id>/<str:action>/",
         PetitionProjectInstructorAlternativeEdit.as_view(),
         name="petition_project_instructor_alternative_edit",
@@ -143,6 +149,11 @@ urlpatterns = [
     path(
         "+ref_projet+/instruction/",
         include(instruction_urlpatterns_custom_matomo),
+    ),
+    path(
+        "<slug:reference>/haies/",
+        DossierHedgesView.as_view(),
+        name="petition_project_hedges_read_only",
     ),
     path(
         "<slug:reference>/haies.gpkg",
