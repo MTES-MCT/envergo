@@ -24,6 +24,11 @@ def site() -> Site:
     return SiteFactory()
 
 
+def get_page_title(res):
+    """Return the content of the page's <title> tag."""
+    return res.content.decode().split("<title>")[1].split("</title>")[0]
+
+
 def test_hedge_input_without_config_should_have_default_hedge_properties_form(client):
     """When dept. contact info is not set, eval is unavailable."""
 
@@ -106,6 +111,18 @@ def test_get_conditions_url_plantation_mode_returns_url_with_params(client):
     assert conditions_url.startswith(reverse("hedge_conditions") + "?")
     assert "department=44" in conditions_url
     assert "motif=autre" in conditions_url
+
+
+@pytest.mark.parametrize(
+    "mode, title",
+    [
+        ("removal", "Saisie des haies à détruire"),
+        ("plantation", "Saisie des haies à planter"),
+    ],
+)
+def test_hedge_input_title_depends_on_mode(client, mode, title):
+    res = client.get(reverse("input_hedges", args=["44", mode]))
+    assert title in get_page_title(res)
 
 
 @pytest.mark.parametrize("mode", ["read_only", "public"])
@@ -278,6 +295,9 @@ class TestDossierHedgesPublic:
 
         assert res.status_code == 200
         assert res.context["petition_project"] == project
+        title = get_page_title(res)
+        assert "Dossier n° 2105-9675 – Carte des haies" in title
+        assert "Saisie" not in title
 
     def test_unknown_dossier_number(self, client):
 

@@ -1,10 +1,20 @@
 {% extends 'base.html' %}
 
-{% load l10n %}
+{% load l10n petitions %}
 
 {% load static %}
 
-{% block title %}Saisie haie{% endblock %}
+{% block title %}
+  {% if mode == "removal" %}
+    Saisie des haies à détruire
+  {% elif mode == "plantation" %}
+    Saisie des haies à planter
+  {% elif petition_project.demarche_numerique_dossier_number %}
+    Dossier n° {{ petition_project.demarche_numerique_dossier_number|format_ds_number }} – Carte des haies
+  {% else %}
+    Carte des haies
+  {% endif %}
+{% endblock %}
 
 {% block html-classes %}saisie{% endblock %}
 
