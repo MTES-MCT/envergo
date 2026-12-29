@@ -53,9 +53,12 @@ function collectPageErrors(page: Page): Error[] {
     return errors;
 }
 
+async function waitForAppMounted(page: Page) {
+    await expect(page.locator('#app')).not.toHaveAttribute('v-cloak');
+}
+
 async function expectWarningOpenedOnceAppIsMounted(page: Page, errors: Error[]) {
-    // The footer is rendered by the Vue app: once visible, the page is rebuilt
-    await expect(page.locator('footer').getByRole('button', { name: 'Enregistrer', exact: true })).toBeVisible();
+    await waitForAppMounted(page);
     await page.waitForLoadState('load');
 
     const warning = page.locator('#hedge-input-small-screen-warning');
@@ -102,7 +105,7 @@ test.describe('Hedge input on large screens', () => {
     test('does not open the small screen warning', async ({ page }) => {
         const errors = collectPageErrors(page);
         await page.goto(HEDGE_INPUT_URL);
-        await expect(page.locator('footer').getByRole('button', { name: 'Enregistrer', exact: true })).toBeVisible();
+        await waitForAppMounted(page);
         await page.waitForLoadState('load');
 
         await expect(page.locator('#hedge-input-small-screen-warning')).toBeHidden();

@@ -24,6 +24,11 @@ def site() -> Site:
     return SiteFactory()
 
 
+def get_page_title(res):
+    """Return the content of the page's <title> tag."""
+    return res.content.decode().split("<title>")[1].split("</title>")[0]
+
+
 def test_hedge_input_without_config_should_have_default_hedge_properties_form(client):
     """When dept. contact info is not set, eval is unavailable."""
 
@@ -108,8 +113,21 @@ def test_get_conditions_url_plantation_mode_returns_url_with_params(client):
     assert "motif=autre" in conditions_url
 
 
-def test_hedge_input_unknown_mode_is_not_found(client):
-    url = reverse("input_hedges", args=["44", "read_only"])
+@pytest.mark.parametrize(
+    "mode, title",
+    [
+        ("removal", "Saisie des haies à détruire"),
+        ("plantation", "Saisie des haies à planter"),
+    ],
+)
+def test_hedge_input_title_depends_on_mode(client, mode, title):
+    res = client.get(reverse("input_hedges", args=["44", mode]))
+    assert title in get_page_title(res)
+
+
+@pytest.mark.parametrize("mode", ["read_only", "public"])
+def test_hedge_input_unknown_mode_is_not_found(client, mode):
+    url = reverse("input_hedges", args=["44", mode])
     res = client.get(url)
     assert res.status_code == 404
 
@@ -260,10 +278,11 @@ class TestDossierHedgesPublic:
         res = client.get(url)
 
         assert res.status_code == 200
-        assert res.context["mode"] == "public"
+        assert res.context["mode"] == "read_only"
         assert res.context["department_centroid"].keys() == {"lat", "lng"}
         assert res.context["hedge_data"] == project.hedge_data.data
         assert "hedge_conditions_url" not in res.context
+        assert 'id="hedge-conditions"' not in res.content.decode()
 
     def test_dossier_number_with_dash_is_accepted(self, client):
         DCConfigHaieFactory()
@@ -276,6 +295,9 @@ class TestDossierHedgesPublic:
 
         assert res.status_code == 200
         assert res.context["petition_project"] == project
+        title = get_page_title(res)
+        assert "Dossier n° 2105-9675 – Carte des haies" in title
+        assert "Saisie" not in title
 
     def test_unknown_dossier_number(self, client):
 

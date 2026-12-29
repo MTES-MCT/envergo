@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 from django.contrib.gis.db.models.functions import Centroid
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, JsonResponse
+from django.http import Http404, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -23,16 +23,13 @@ from envergo.hedges.forms import (
     HedgeToPlantPropertiesRegimeUniqueForm,
     HedgeToRemovePropertiesRegimeUniqueForm,
 )
-from envergo.hedges.models import HedgeCategory, HedgeData
+from envergo.hedges.models import HedgeCategory, HedgeData, HedgesMapMode
 from envergo.hedges.services import PlantationEvaluator
 from envergo.moulinette.models import ConfigHaie
 from envergo.moulinette.views import MoulinetteMixin, PetitionProjectContextMixin
 from envergo.petitions.models import UNSUBMITTED_DOSSIER_STATES, PetitionProject
 
 logger = logging.getLogger(__name__)
-
-
-HEDGE_INPUT_MODES = ("removal", "plantation")
 
 
 def get_department_centroid(department):
@@ -71,7 +68,8 @@ class HedgeInput(MoulinetteMixin, PetitionProjectContextMixin, FormMixin, Detail
     pk_url_kwarg = "id"
 
     def dispatch(self, request, *args, **kwargs):
-        if kwargs.get("mode") not in HEDGE_INPUT_MODES:
+        editable_modes = (HedgesMapMode.REMOVAL, HedgesMapMode.PLANTATION)
+        if kwargs.get("mode") not in editable_modes:
             raise Http404("Unknown hedge input mode")
         return super().dispatch(request, *args, **kwargs)
 
@@ -92,14 +90,16 @@ class HedgeInput(MoulinetteMixin, PetitionProjectContextMixin, FormMixin, Detail
 
     def get_conditions_url(self, mode):
         """Return the url computing the plantation conditions."""
-        if mode != "plantation":
+        if mode != HedgesMapMode.PLANTATION:
             return ""
-        return f'{reverse("hedge_conditions")}?{self.request.GET.urlencode()}'
+        return reverse("hedge_conditions", query=self.request.GET)
 
     def get_matomo_custom_url(self, mode):
         """Return the matomo custom url of the mode."""
         url_name = (
-            "moulinette_saisie_p" if mode == "plantation" else "moulinette_saisie_d"
+            "moulinette_saisie_p"
+            if mode == HedgesMapMode.PLANTATION
+            else "moulinette_saisie_d"
         )
         return self.request.build_absolute_uri(reverse(url_name))
 
@@ -209,7 +209,7 @@ class DossierHedgeMapMixin:
     template_name = "hedges/input.html"
     model = PetitionProject
     context_object_name = "petition_project"
-    mode = None
+    mode = HedgesMapMode.READ_ONLY
 
     def get_queryset(self):
         return (
@@ -262,7 +262,6 @@ class DossierHedgesView(DossierHedgeMapMixin, DetailView):
 
     slug_field = "reference"
     slug_url_kwarg = "reference"
-    mode = "read_only"
 
     def get_matomo_custom_url(self):
         url_names = {
@@ -276,8 +275,8 @@ class DossierHedgesView(DossierHedgeMapMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        query = urlparse(self.get_hedge_source().moulinette_url).query
-        context["hedge_conditions_url"] = f'{reverse("hedge_conditions")}?{query}'
+        query = QueryDict(urlparse(self.get_hedge_source().moulinette_url).query)
+        context["hedge_conditions_url"] = reverse("hedge_conditions", query=query)
         return context
 
 
@@ -320,7 +319,6 @@ class PublicDossierHedgesView(DossierHedgeMapMixin, DetailView):
 
     slug_field = "demarche_numerique_dossier_number"
     slug_url_kwarg = "demarche_numerique_dossier_number"
-    mode = "public"
 
     def get_queryset(self):
         return (
