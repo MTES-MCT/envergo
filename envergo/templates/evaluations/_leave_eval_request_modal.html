@@ -1,0 +1,35 @@
+<dialog aria-labelledby="leave-eval-request-modal-title"
+        role="dialog"
+        id="leave-eval-request-modal"
+        class="fr-modal">
+  <div class="fr-container fr-container--fluid fr-container-md">
+    <div class="fr-grid-row fr-grid-row--center">
+      <div class="fr-col-12 fr-col-md-8 fr-col-lg-6">
+        <div class="fr-modal__body">
+          <div class="fr-modal__header">
+            <button class="fr-btn--close fr-btn"
+                    title="Fermer"
+                    aria-controls="leave-eval-request-modal">Fermer</button>
+          </div>
+          <div class="fr-modal__content">
+            <h1 id="leave-eval-request-modal-title" class="fr-modal__title">Votre demande n'est pas envoyée</h1>
+            <p>
+              Si vous quittez cette page, votre demande d'avis réglementaire sera perdue.
+              Cliquez sur « Envoyer votre demande d'avis réglementaire » pour la finaliser.
+            </p>
+          </div>
+          <div class="fr-modal__footer">
+            <ul class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg">
+              <li>
+                <button class="fr-btn" aria-controls="leave-eval-request-modal">Rester sur la page</button>
+              </li>
+              <li>
+                <button class="fr-btn fr-btn--secondary" id="leave-eval-request-confirm">Quitter sans envoyer</button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
