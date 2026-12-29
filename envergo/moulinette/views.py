@@ -28,7 +28,7 @@ from envergo.analytics.utils import (
 from envergo.evaluations.models import TagStyleEnum
 from envergo.geodata.models import MAP_TYPES, Map
 from envergo.geodata.utils import get_address_from_coords
-from envergo.hedges.models import HedgeCategory, HedgeTypeFactory
+from envergo.hedges.models import HedgeCategory, HedgesMapMode, HedgeTypeFactory
 from envergo.hedges.services import PlantationEvaluator
 from envergo.moulinette.forms import TriageFormHaie
 from envergo.moulinette.models import (
@@ -720,7 +720,11 @@ class MoulinetteHaieResult(
 
             plantation_url = reverse(
                 "input_hedges",
-                args=[moulinette.department.department, "plantation", hedge_data.id],
+                args=[
+                    moulinette.department.department,
+                    HedgesMapMode.PLANTATION,
+                    hedge_data.id,
+                ],
             )
             plantation_url = update_qs(plantation_url, self.request.GET)
             context["plantation_url"] = plantation_url
@@ -784,7 +788,11 @@ class MoulinetteResultPlantation(MoulinetteHaieResult):
             hedge_data_id = self.request.GET.get("haies")
             plantation_url = reverse(
                 "input_hedges",
-                args=[moulinette.department.department, "plantation", hedge_data_id],
+                args=[
+                    moulinette.department.department,
+                    HedgesMapMode.PLANTATION,
+                    hedge_data_id,
+                ],
             )
             plantation_url = update_qs(plantation_url, self.request.GET)
             context["plantation_url"] = plantation_url

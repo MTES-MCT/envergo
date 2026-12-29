@@ -108,8 +108,9 @@ def test_get_conditions_url_plantation_mode_returns_url_with_params(client):
     assert "motif=autre" in conditions_url
 
 
-def test_hedge_input_unknown_mode_is_not_found(client):
-    url = reverse("input_hedges", args=["44", "read_only"])
+@pytest.mark.parametrize("mode", ["read_only", "public"])
+def test_hedge_input_unknown_mode_is_not_found(client, mode):
+    url = reverse("input_hedges", args=["44", mode])
     res = client.get(url)
     assert res.status_code == 404
 
@@ -260,10 +261,11 @@ class TestDossierHedgesPublic:
         res = client.get(url)
 
         assert res.status_code == 200
-        assert res.context["mode"] == "public"
+        assert res.context["mode"] == "read_only"
         assert res.context["department_centroid"].keys() == {"lat", "lng"}
         assert res.context["hedge_data"] == project.hedge_data.data
         assert "hedge_conditions_url" not in res.context
+        assert 'id="hedge-conditions"' not in res.content.decode()
 
     def test_dossier_number_with_dash_is_accepted(self, client):
         DCConfigHaieFactory()

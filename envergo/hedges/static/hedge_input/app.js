@@ -8,7 +8,6 @@ const TO_REMOVE = 'TO_REMOVE';
 const PLANTATION_MODE = 'plantation';
 const REMOVAL_MODE = 'removal';
 const READ_ONLY_MODE = 'read_only';
-const PUBLIC_MODE = 'public';
 
 // Those styles are overidden by the CSS file
 const styles = {
@@ -25,7 +24,9 @@ const fitBoundsOptions = { padding: [10, 10] };
 
 const mode = document.getElementById('app').dataset.mode;
 // Hedges are only displayed, not edited
-const isReadOnly = mode === READ_ONLY_MODE || mode === PUBLIC_MODE;
+const isReadOnly = mode === READ_ONLY_MODE;
+// The map is displayed in a modal of the parent page, not as a stand-alone page
+const isEmbedded = window.parent !== window;
 const minimumLengthToPlant = parseFloat(document.getElementById('app').dataset.minimumLengthToPlant);
 const conditionsUrl = document.getElementById('app').dataset.conditionsUrl;
 const date = document.getElementById('app').dataset.date;
@@ -819,7 +820,7 @@ createApp({
 
       // When embedded in an iframe, the browser back button closes the map
       // instead of leaving the parent page.
-      if (window.parent !== window) {
+      if (isEmbedded) {
         history.pushState({ modalOpen: true }, "", "#open-modal");
         window.addEventListener("popstate", cancel);
       }
@@ -837,7 +838,7 @@ createApp({
       map.setView([defaultLat, defaultLng], 22);
       restoreHedges();
 
-      if (mode === PLANTATION_MODE || mode === READ_ONLY_MODE) {
+      if (conditionsUrl) {
         // We need to call this function once to initialize the quality object
         onHedgesToPlantChange();
       }
@@ -856,6 +857,7 @@ createApp({
 
     return {
       mode,
+      isEmbedded,
       hedges,
       startDrawingToPlant,
       startDrawingToRemove,

@@ -207,53 +207,54 @@
           </div>
         </div>
 
-        <div id="hedge-conditions"
-             v-if="mode === 'plantation' || mode === 'read_only'">
-          <div class="alt fr-m-2w" id="tile-16">
-            <div class="tile-header fr-p-1w">
-              <h3>Conditions à respecter pour la plantation</h3>
-              <div v-if="conditions.status === 'ok' && hedges.TO_PLANT.count > 0">
-                <span :class="{ 'fr-badge--success': conditions.result, 'fr-badge--warning': !conditions.result }"
-                      class="fr-badge">
-                  <span v-if="conditions.result">Plantation adéquate</span>
-                  <span v-if="!conditions.result">Plantation insuffisante</span>
-                </span>
-              </div>
-              <div v-if="conditions.status === 'loading'"
-                   class="fr-px-1w fr-pt-2w fr-pb-1w">Calcul en cours…</div>
-              <div v-if="conditions.status === 'error'"
-                   class="fr-px-1w fr-pt-2w fr-pb-1w">Erreur lors de la vérification de la plantation</div>
-              <div v-if="conditions.status === 'unavailable'"
-                   class="fr-px-1w fr-pt-2w fr-pb-1w">Vérification de la plantation indisponible</div>
-            </div>
-            <div id="conditions"
-                 :class="conditions.status"
-                 class="fr-px-1w fr-pb-2w "
-                 v-if="conditions.conditions.length > 0">
-              <div class="condition-hint" v-for="condition in conditions.conditions">
-                <p class="fr-my-1w"
-                   v-if="condition.label === 'Type de haie plantée' && condition.hint">
-                  <span v-html="condition.hint"></span>
-                </p>
-              </div>
-
-              <div class="condition-content" v-for="condition in conditions.conditions">
-                <div>
-                  <p :class="{ 'fr-badge--success': condition.result, 'fr-badge--error': !condition.result} "
-                     class="fr-badge"></p>
+        {% if hedge_conditions_url %}
+          <div id="hedge-conditions">
+            <div class="alt fr-m-2w" id="tile-16">
+              <div class="tile-header fr-p-1w">
+                <h3>Conditions à respecter pour la plantation</h3>
+                <div v-if="conditions.status === 'ok' && hedges.TO_PLANT.count > 0">
+                  <span :class="{ 'fr-badge--success': conditions.result, 'fr-badge--warning': !conditions.result }"
+                        class="fr-badge">
+                    <span v-if="conditions.result">Plantation adéquate</span>
+                    <span v-if="!conditions.result">Plantation insuffisante</span>
+                  </span>
                 </div>
-                <div>
-                  <h6>[[ condition.label ]]</h6>
-                  <p v-if="condition.hint && condition.label !== 'Type de haie plantée'">
-                    <span class="fr-hint-text fr-mb-1w" v-html="condition.hint"></span>
+                <div v-if="conditions.status === 'loading'"
+                     class="fr-px-1w fr-pt-2w fr-pb-1w">Calcul en cours…</div>
+                <div v-if="conditions.status === 'error'"
+                     class="fr-px-1w fr-pt-2w fr-pb-1w">Erreur lors de la vérification de la plantation</div>
+                <div v-if="conditions.status === 'unavailable'"
+                     class="fr-px-1w fr-pt-2w fr-pb-1w">Vérification de la plantation indisponible</div>
+              </div>
+              <div id="conditions"
+                   :class="conditions.status"
+                   class="fr-px-1w fr-pb-2w "
+                   v-if="conditions.conditions.length > 0">
+                <div class="condition-hint" v-for="condition in conditions.conditions">
+                  <p class="fr-my-1w"
+                     v-if="condition.label === 'Type de haie plantée' && condition.hint">
+                    <span v-html="condition.hint"></span>
                   </p>
-                  <p v-html="condition.text"></p>
+                </div>
+
+                <div class="condition-content" v-for="condition in conditions.conditions">
+                  <div>
+                    <p :class="{ 'fr-badge--success': condition.result, 'fr-badge--error': !condition.result} "
+                       class="fr-badge"></p>
+                  </div>
+                  <div>
+                    <h6>[[ condition.label ]]</h6>
+                    <p v-if="condition.hint && condition.label !== 'Type de haie plantée'">
+                      <span class="fr-hint-text fr-mb-1w" v-html="condition.hint"></span>
+                    </p>
+                    <p v-html="condition.text"></p>
+                  </div>
                 </div>
               </div>
-            </div>
 
+            </div>
           </div>
-        </div>
+        {% endif %}
 
       </div>
 
@@ -335,7 +336,7 @@
       </dialog>
     </div>
 
-    <footer v-if="mode !== 'public'">
+    <footer v-if="isEmbedded">
       <button v-if="mode == 'read_only'"
               class="fr-btn fr-btn--secondary fr-ml-13w fr-btn--icon-left fr-icon-arrow-left-s-line"
               @click="cancel">Retour</button>
