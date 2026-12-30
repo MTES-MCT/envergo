@@ -40,7 +40,7 @@ class Migration(migrations.Migration):
                     "valid_until",
                     models.DateTimeField(
                         blank=True,
-                        default=envergo.petitions.models.one_month_from_now,
+                        default=envergo.petitions.models.two_months_from_now,
                         help_text="Date d'expiration du jeton",
                         null=True,
                         verbose_name="Valide jusqu'au",
