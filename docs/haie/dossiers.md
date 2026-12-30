@@ -25,5 +25,5 @@ Il constitue un lien entre le projet et l’invité.
 - un jeton indisponible/utilisé = jeton qui a été utilisé par un user, donc l'utilisateur invité est bien relié
 - Un jeton expiré = jeton encore disponible, mais dont la date d’expiration est dépassée.
 
-L'utilisateur invité a un mois pour utiliser ce jeton, au-delà, il sera expiré.
+L'utilisateur invité a deux mois (60 jours) pour utiliser ce jeton, au-delà, il sera expiré.
 La date d'expiration ne sert que pour vérifier la validité d'un jeton au moment où l'utilisateur invité accepte ce jeton.

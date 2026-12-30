@@ -1262,8 +1262,8 @@ class Simulation(models.Model):
         return url
 
 
-def one_month_from_now():
-    return timezone.now() + timedelta(days=30)
+def two_months_from_now():
+    return timezone.now() + timedelta(days=60)
 
 
 def generate_token():
@@ -1290,9 +1290,7 @@ class InvitationToken(models.Model):
     valid_until = models.DateTimeField(
         "Valide jusqu'au",
         help_text="Date d'expiration du jeton",
-        null=True,
-        blank=True,
-        default=one_month_from_now,
+        default=two_months_from_now,
     )
     user = models.ForeignKey(
         "users.User",
