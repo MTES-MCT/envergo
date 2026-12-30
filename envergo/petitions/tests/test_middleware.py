@@ -1,5 +1,5 @@
 from datetime import timedelta
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from django.conf import settings
@@ -52,7 +52,6 @@ def valid_invitation_token(invitation_creator):
         created_by=invitation_creator,
         petition_project=project,
         user=None,  # Not yet accepted
-        valid_until=timezone.now() + timedelta(days=30),
     )
 
 
@@ -76,7 +75,6 @@ def used_invitation_token(invitation_creator, authenticated_user):
         created_by=invitation_creator,
         petition_project=project,
         user=authenticated_user,  # Already accepted
-        valid_until=timezone.now() + timedelta(days=30),
     )
 
 
@@ -347,13 +345,11 @@ def test_both_url_and_cookie_token_processes_both(
         created_by=invitation_creator,
         petition_project=project1,
         user=None,
-        valid_until=timezone.now() + timedelta(days=30),
     )
     token2 = InvitationTokenFactory(
         created_by=invitation_creator,
         petition_project=project2,
         user=None,
-        valid_until=timezone.now() + timedelta(days=30),
     )
 
     url = f"/?{settings.INVITATION_TOKEN_COOKIE_NAME}={token1.token}"
@@ -443,7 +439,6 @@ def test_invitation_token_model_is_valid_method(db, invitation_creator):
         created_by=invitation_creator,
         petition_project=project,
         user=None,
-        valid_until=timezone.now() + timedelta(days=30),
     )
     assert valid_token.is_valid(user) is True
 
@@ -452,7 +447,6 @@ def test_invitation_token_model_is_valid_method(db, invitation_creator):
         created_by=invitation_creator,
         petition_project=project,
         user=user,
-        valid_until=timezone.now() + timedelta(days=30),
     )
     another_user = UserFactory()
     assert used_token.is_valid(another_user) is False
@@ -468,6 +462,19 @@ def test_invitation_token_model_is_valid_method(db, invitation_creator):
         valid_until=timezone.now() - timedelta(days=1),
     )
     assert expired_token.is_valid(user) is False
+
+
+def test_invitation_token_is_valid_for_60_days_by_default(invitation_creator):
+    """A token created without an explicit expiration date can be used for 60 days."""
+    token = InvitationTokenFactory(created_by=invitation_creator)
+    user = UserFactory()
+
+    with patch("django.utils.timezone.now") as mock_now:
+        mock_now.return_value = token.created_at + timedelta(days=59)
+        assert token.is_valid(user) is True
+
+        mock_now.return_value = token.created_at + timedelta(days=61)
+        assert token.is_valid(user) is False
 
 
 def test_middleware_processes_request_before_response(
